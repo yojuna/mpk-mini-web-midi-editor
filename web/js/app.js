@@ -1145,18 +1145,18 @@ class AppController {
     }
     html += `</tbody></table>`;
 
-    html += `<h4>Pads <span class="conf-badge conf-verified">verified</span> note/CC/PC · <span class="conf-badge conf-firmware">firmware</span> mode/toggle/colours</h4>`;
+    html += `<h4>Pads <span class="conf-badge conf-verified">verified</span> note/CC/PC · <span class="conf-badge conf-verified">verified</span> mode/toggle/colours</h4>`;
     html += `<table><thead><tr><th>Pad</th><th>Note</th><th>CC</th><th>PC</th><th>Mode</th><th>Toggle</th><th>On colour</th><th>Off colour</th></tr></thead><tbody>`;
     prog.pads.forEach((p, i) => {
       const mode = ["Note", "PC", "CC"][p.mode] ?? `? ${p.mode}`;
-      html += `<tr><td>${i + 1}${i < 8 ? " (A)" : " (B)"}</td><td class="mono">${p.note} ${midiNoteToName(p.note)}</td><td class="mono">${p.cc}</td><td class="mono">${p.program}</td><td>${mode}?</td><td>${p.toggle ? "On" : "Off"}</td><td class="mono">${p.onColour}</td><td class="mono">${p.offColour}</td></tr>`;
+      html += `<tr><td>${i + 1}${i < 8 ? " (A)" : " (B)"}</td><td class="mono">${p.note} ${midiNoteToName(p.note)}</td><td class="mono">${p.cc}</td><td class="mono">${p.program}</td><td>${mode}</td><td>${p.toggle ? "On" : "Off"}</td><td class="mono">${p.onColour}</td><td class="mono">${p.offColour}</td></tr>`;
     });
     html += `</tbody></table>`;
 
     html += `<h4>Knobs <span class="conf-badge conf-verified">verified</span></h4>`;
     html += `<table><thead><tr><th>Knob</th><th>Name</th><th>CC</th><th>Min</th><th>Max</th><th>Mode</th></tr></thead><tbody>`;
     prog.knobs.forEach((k, i) => {
-      html += `<tr><td>K${i + 1}</td><td>${esc(k.name)}</td><td class="mono">${k.cc}</td><td class="mono">${k.min}</td><td class="mono">${k.max}</td><td class="mono">${k.mode === 0 ? "Absolute" : k.mode}</td></tr>`;
+      html += `<tr><td>K${i + 1}</td><td>${esc(k.name)}</td><td class="mono">${k.cc}</td><td class="mono">${k.min}</td><td class="mono">${k.max}</td><td class="mono">${["Absolute", "Relative"][k.mode] ?? k.mode}</td></tr>`;
     });
     html += `</tbody></table>`;
     html += `<p class="plus-note">Program tail p+${PLUS_OFFSETS.TAIL}–${PLUS_OFFSETS.TAIL + 3}: <code>${prog.tail.map(hex).join(" ")}</code>. ` +

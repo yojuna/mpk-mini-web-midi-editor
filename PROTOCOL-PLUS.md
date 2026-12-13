@@ -130,7 +130,13 @@ Values in the "Seen" column are from slots 0 / 1 / 2. "fw" = hackai-mpk program 
 | p+33 | 0x20 | 50 | **Arp gate %** (10–99), stored as the percentage | ✅ | Round 2e: arp Config Gate turned up: 68 → 79 one step at a time |
 | p+34 | 0x21 | 4 | **Note Repeat time division**, same list as p+25 (0 1/4 … 7 1/32T) | ✅ | Round 2e: Shift + Note Repeat, divisions swept 0 … 7 |
 | p+35 | 0x22 | 0 | **Note Repeat on/off** | ✅ | Note Repeat on: 0 → 1 |
-| p+36 – p+42 | 0x23–0x29 | `00 00 00 00 02 02 06` | Joystick setup (modes, CCs) | 🔷 block, ❓ fields | |
+| p+36 | 0x23 | 0 | **CV source** 0–19 (20 values: Keyboard, Key Seq, MIDI 1–16, Pads, Drum Seq; order assumed) | ✅ values · 🟡 names | Round 2e: swept 0 → 19 |
+| p+37 | 0x24 | 0 | **CV note priority** 0–2 = Low, High, Last | ✅ values · 🟡 names | Round 2e: 0 → 2 |
+| p+38 | 0x25 | 0 | **CV gate mode** 0 Normal, 1 Legato | ✅ | Round 2e: 0 ↔ 1 |
+| p+39 | 0x26 | 0 | CV mod source (0 Key vel, 1 Mod wheel, 2 Seq vel?) | 🟡 | Round 2e: only 0 ↔ 1 seen |
+| p+40 | 0x27 | 2 | CV pitch-bend range in semitones? | 🟡 | Round 2e: 2 → 5 → 2 |
+| p+41 | 0x28 | 2 | **CV clock-in division** 0–11 = x4, x2, 1, /1.5 … /48 (2 = 1) | ✅ values · 🟡 names | Round 2e: swept 0 → 11 |
+| p+42 | 0x29 | 6 | **CV clock-out division** 0–11 = 1, 1/2, 1/4 … 24p, 48p (6 = 1/16) | ✅ values · 🟡 names | Round 2e: swept 0 → 11 |
 | p+43 | 0x2A | 0 | **Scales on/off** | ✅ | Scales on: 0 → 1 |
 | p+44 | 0x2B | 0 | **Scale/chord key** 0–11 = C … B | ✅ | Round 2e: Key swept 0 → 11 |
 | p+45 | 0x2C | 1 | **Scale type** 0–15 (16 scales; names assumed in the guide's order, 1 = Major) | ✅ values · 🟡 names | Round 2e: swept 0 → 15 |
@@ -138,7 +144,12 @@ Values in the "Seen" column are from slots 0 / 1 / 2. "fw" = hackai-mpk program 
 | p+47 | 0x2E | 1 / 0 | Scale/chord setup: Non-S? chords on? | ❓ | Was 1 in the live slot after button testing |
 | p+48 | 0x2F | 0 | **Chord type** 0–5 = 1-3-5, +7, +7+9, Maj7, Min7, Dom7 | ✅ values · 🟡 names | Round 2e: swept 0 → 5 |
 | p+49 | 0x30 | 0 | **Chord inversion** 0–3 = None, 1st, 2nd, 3rd | ✅ values · 🟡 names | Round 2e: swept 0 → 3 |
-| p+50 – p+55 | 0x31–0x36 | `02 0C 0C 02 02 02` | CV setup | 🔷 block, ❓ fields | |
+| p+50 | 0x31 | 2 | Joystick X-axis mode 0–2 (Pitch, 1CC, 2CC?) | ✅ byte · 🟡 names | Round 2e: 2 → 0 → 1 → 2 |
+| p+51 | 0x32 | 12 | Joystick X CC 1 | ✅ byte · 🟡 which CC | Round 2e: 12 → 14 → 12 |
+| p+52 | 0x33 | 12 | Joystick X CC 2 | ✅ byte · 🟡 which CC | Round 2e: 12 → 15 → 12 |
+| p+53 | 0x34 | 2 | Joystick Y-axis mode 0–2 | ✅ byte · 🟡 names | Round 2e: 2 → 0 → 2 → 1 |
+| p+54 | 0x35 | 2 | Joystick Y CC 1 | ✅ byte · 🟡 which CC | Round 2e: 2 → 4 → 2 |
+| p+55 | 0x36 | 2 | Joystick Y CC 2 | ✅ byte · 🟡 which CC | Round 2e: 2 → 5 → 2 |
 
 ### 5.3 Pads (p+56, 16 × 7 bytes)
 
@@ -164,9 +175,9 @@ Knob *n* (1–8) starts at `p+168 + (n−1) × 20`.
 | Byte | Meaning | Default seen | Status |
 |---|---|---|---|
 | +0 | CC number | 70 … 77 | ✅ |
-| +1 | Minimum | 0 | ✅ |
-| +2 | Maximum | 127 | ✅ |
-| +3 | Mode (absolute / relative) | 0 = absolute | 🔷 (values for relative unknown) |
+| +1 | Minimum (LoVal) | 0 | ✅ (round 2e) |
+| +2 | Maximum (HiVal) | 127 | ✅ (round 2e) |
+| +3 | Mode 0 Absolute, 1 Relative | 0 | ✅ (round 2e: knob 1 0 → 1 → 0) |
 | +4 … +19 | Name, ASCII, zero-padded | "QLINK1"… in MPC, "Knob1"… in AbletonLive | ✅ |
 
 ### 5.5 Not stored in the program, or not seen changing
@@ -249,6 +260,11 @@ useful only for unknown bytes.
 Note Repeat division → p+34 (0–7) ✅; Scales Key → p+44 (0–11) ✅; Scale type → p+45 (0–15) ✅;
 chord type → p+48 (0–5) ✅; inversion → p+49 (0–3) ✅; Transpose p+21, MIDI ch p+19, Pad ch p+17,
 PadAT p+18 ✅; pad 1 PMode p+59 (0–2), Toggle p+60, On C p+61, Off C p+62 ✅.
+Knob 1 Mode p+171 (0 Absolute, 1 Relative), HiVal p+170, LoVal p+169 ✅. **CV Setup changed p+36 – p+42
+and the joystick menu changed p+50 – p+55**: the reverse of hackai-mpk's grouping. The value ranges
+confirm it (CV source has 20 values, both clock divisions 12; the joystick has 2 × 3 fields).
+Shift + knob 1 changed p+25 (the shared arp/sequencer time division). Full Level and Bank A/B
+changed nothing (not stored in the program).
 **No byte changed** for: arp Config BPM, Tap Tempo, chords Mode on/off. Either the tempo and chord
 mode are kept outside the program, or the change did not register; to recheck.
 

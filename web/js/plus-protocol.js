@@ -93,13 +93,15 @@ export const PLUS_HEADER_FIELDS = [
   { off: 33, label: "Arp gate % (10–99)", conf: "verified", decode: v => `${v}%` },
   { off: 34, label: "Note Repeat time division", conf: "verified", decode: v => PLUS_TIME_DIVISIONS[v] ?? `? ${v}` },
   { off: 35, label: "Note Repeat on/off", conf: "verified", decode: onOff },
-  { off: 36, label: "Joystick setup [0]", conf: "unknown" },
-  { off: 37, label: "Joystick setup [1]", conf: "unknown" },
-  { off: 38, label: "Joystick setup [2]", conf: "unknown" },
-  { off: 39, label: "Joystick setup [3]", conf: "unknown" },
-  { off: 40, label: "Joystick setup [4]", conf: "unknown" },
-  { off: 41, label: "Joystick setup [5]", conf: "unknown" },
-  { off: 42, label: "Joystick setup [6]", conf: "unknown" },
+  // p+36 – p+42 is the CV setup and p+50 – p+55 the joystick (round 2e: value ranges match the
+  // menus). hackai-mpk's grouping had these two blocks the other way round.
+  { off: 36, label: "CV source (Src)", conf: "verified", decode: v => PLUS_CV_SOURCES[v] ?? `? ${v}` },
+  { off: 37, label: "CV note priority (Order)", conf: "verified", decode: v => ["Low", "High", "Last"][v] ?? `? ${v}` },
+  { off: 38, label: "CV gate mode", conf: "verified", decode: v => ["Normal", "Legato"][v] ?? `? ${v}` },
+  { off: 39, label: "CV mod source", conf: "likely", decode: v => ["Key velocity", "Mod wheel", "Sequence velocity"][v] ?? `? ${v}` },
+  { off: 40, label: "CV pitch-bend range (semitones)", conf: "likely", decode: v => `${v} st?` },
+  { off: 41, label: "CV clock in division (IDiv)", conf: "verified", decode: v => PLUS_CV_IN_DIVS[v] ?? `? ${v}` },
+  { off: 42, label: "CV clock out division (0Div)", conf: "verified", decode: v => PLUS_CV_OUT_DIVS[v] ?? `? ${v}` },
   { off: 43, label: "Scales on/off", conf: "verified", decode: onOff },
   { off: 44, label: "Scale/chord key (root)", conf: "verified", decode: v => PLUS_KEYS[v] ?? `? ${v}` },
   { off: 45, label: "Scale type (shared with chords)", conf: "verified", decode: v => PLUS_SCALES[v] ?? `? ${v}` },
@@ -107,12 +109,12 @@ export const PLUS_HEADER_FIELDS = [
   { off: 47, label: "Scale/chord setup [4] (Non-S or chords on?)", conf: "unknown" },
   { off: 48, label: "Chord type", conf: "verified", decode: v => PLUS_CHORD_TYPES[v] ?? `? ${v}` },
   { off: 49, label: "Chord inversion", conf: "verified", decode: v => PLUS_INVERSIONS[v] ?? `? ${v}` },
-  { off: 50, label: "CV setup [0]", conf: "unknown" },
-  { off: 51, label: "CV setup [1]", conf: "unknown" },
-  { off: 52, label: "CV setup [2]", conf: "unknown" },
-  { off: 53, label: "CV setup [3]", conf: "unknown" },
-  { off: 54, label: "CV setup [4]", conf: "unknown" },
-  { off: 55, label: "CV setup [5]", conf: "unknown" },
+  { off: 50, label: "Joystick X-axis mode", conf: "likely", decode: v => `${PLUS_JOY_MODES[v] ?? "?"}?` },
+  { off: 51, label: "Joystick X CC 1", conf: "likely", decode: v => `CC ${v}` },
+  { off: 52, label: "Joystick X CC 2", conf: "likely", decode: v => `CC ${v}` },
+  { off: 53, label: "Joystick Y-axis mode", conf: "likely", decode: v => `${PLUS_JOY_MODES[v] ?? "?"}?` },
+  { off: 54, label: "Joystick Y CC 1", conf: "likely", decode: v => `CC ${v}` },
+  { off: 55, label: "Joystick Y CC 2", conf: "likely", decode: v => `CC ${v}` },
 ];
 
 // Value lists from the User Guide v1.2 (key shortcut order, p. 17). Index = stored value, verified on
@@ -127,6 +129,12 @@ export const PLUS_SCALES = ["Chromatic", "Major", "Melodic minor", "Harmonic min
   "Flamenco", "Hungarian", "Whole tone"];
 export const PLUS_CHORD_TYPES = ["1-3-5", "+7", "+7+9", "Maj7", "Min7", "Dom7"];
 export const PLUS_INVERSIONS = ["None", "1st", "2nd", "3rd"];
+// CV source: 20 values seen (0–19). Order assumed from the guide: Keyboard, Key Sequence, MIDI 1–16, Pads, Drum Sequencer.
+export const PLUS_CV_SOURCES = ["Keyboard", "Key sequence",
+  ...Array.from({ length: 16 }, (_, i) => `MIDI ch ${i + 1}`), "Pads", "Drum sequencer"];
+export const PLUS_CV_IN_DIVS = ["x4", "x2", "1", "/1.5", "/2", "/3", "/4", "/6", "/8", "/12", "/24", "/48"];
+export const PLUS_CV_OUT_DIVS = ["1", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T", "24 PPQN", "48 PPQN"];
+export const PLUS_JOY_MODES = ["Pitch", "1 CC", "2 CC"];
 export const PLUS_ARP_CLOCKS = ["Internal", "External", "CV Trig"];
 
 function signed(n) { return n > 0 ? `+${n}` : `${n}`; }

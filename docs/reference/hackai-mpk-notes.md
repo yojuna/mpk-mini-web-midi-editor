@@ -30,9 +30,9 @@ pads at p+56, knobs at p+168, tail at p+328) land exactly where their layout put
 | `0x1C` | p+29 | Tap tempo taps 2–4 | Global menu `Taps` |
 | `0x1D`–`0x1E` | p+30 – p+31 | BPM, 14 bits: `(hi << 7) \| lo` (120 = `00 78`) | program load code |
 | `0x1F`–`0x22` | p+32 – p+35 | More arp/timing settings | arp code |
-| `0x23`–`0x29` | p+36 – p+42 | Joystick setup | joystick menu |
+| `0x23`–`0x29` | p+36 – p+42 | Joystick setup. **Our test: this is the CV setup** | joystick menu |
 | `0x2A`–`0x30` | p+43 – p+49 | Scale / chord setup | scale and chord code |
-| `0x31`–`0x36` | p+50 – p+55 | CV setup | CV menu |
+| `0x31`–`0x36` | p+50 – p+55 | CV setup. **Our test: this is the joystick** | CV menu |
 | `0x37` | p+56 | 16 pads × 7 bytes, bank A then B | pad edit menu |
 | `0xA7` | p+168 | 8 knobs × 20 bytes: CC, low, high, mode, name[16] | knob edit menu |
 | `0x147` | p+328 | Tail `10 00 02 09` (used by code, meaning unknown) | |
@@ -98,7 +98,7 @@ Incoming notes 115–119 on the MIDI channel light the transport LEDs.
 - Confirms our offsets and gives meanings for most of p+17 – p+55 (shown as "firmware" in the
   Program Inspector).
 - Still to pin down by our own tests: the order inside the arp block (p+23 – p+28, p+32 – p+35),
-  joystick (p+36 – p+42), scale/chord (p+43 – p+49), CV (p+50 – p+55), pad mode and knob mode values,
+  joystick and CV (our round 2e found these two blocks swapped: CV = p+36 – p+42, joystick = p+50 – p+55), pad mode and knob mode values,
   and what the 2562 extra bytes are.
 - Writing: they note the official PC Program Editor "sends whole programs", so a write is probably
   one SysEx message with the full program (likely command `0x64`, as on the Play mk3). Untested.

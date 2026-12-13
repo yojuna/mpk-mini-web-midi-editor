@@ -115,7 +115,8 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
 
 ## Open work (see PROTOCOL-PLUS.md §7 for the full list)
 
-- Decode the arp block (p+23 – p+28, p+32 – p+35), joystick (p+36 – p+42), scale/chord
-  (p+43 – p+49), CV (p+50 – p+55), pad mode / knob mode values, and the 2562 bytes after the program.
+- Mostly done (round 2e): arp, note repeat, scales/chords, global menu, pad and knob fields, CV
+  (p+36 – p+42) and joystick (p+50 – p+55; swapped compared with hackai-mpk). Still open: tempo/BPM
+  storage, chords on/off, Non-S (p+46/p+47?), some value names, and the 2562 bytes after the program.
 - Confirm slots 3–8 answer and match program names on the keyboard.
 - Later: write support (after reading is fully mapped and dumps are backed up), Plus preset files.
