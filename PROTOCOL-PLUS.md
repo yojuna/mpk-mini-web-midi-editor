@@ -201,17 +201,25 @@ Use the Program Inspector's change tracker on slot **Live**. Change **one** thin
 type what the keyboard's screen shows. Value lists to expect are in
 [`docs/reference/user-guide-v1.2-notes.md`](docs/reference/user-guide-v1.2-notes.md).
 
-**A. Arpeggiator, with the key shortcuts** (hold **Arp**, press the key, release; one key per snapshot):
+**A. Arpeggiator, with the key shortcuts.** First centre the octave (Oct− + Oct+ together, p+20 = 4). Then hold **Arp**, press the key, release; one key per snapshot:
 
 *First pass (2026-12-13), several keys per snapshot, unlabelled:* p+24 0 → 4 → 5, p+26 0 → 1,
 p+27 0 → 1 → 0, p+28 0 → 14, p+32 0 → 2 → 3. Interpreted in table 5.2 as mode, clock, latch, swing and
 octave range (🟡). Confirm with one labelled key per snapshot.
 
-*Second pass (2026-12-13), one key per snapshot:* the keys were named from the editor's on-screen
-keyboard, which then used the Play mk3 note names (one octave lower than Akai's). Shifted by an
-octave, every result matches the guide: G4/G#4/A4/A#4/B4 → p+28 = 0/5/7/9/11 (swing ✅),
-C4 → p+24 = 4 and C#4 → 5 (mode ✅). Keys above C#5 have no function. The editor now uses
-Akai's note names for the Plus.
+*Second pass (2026-12-13), one key per snapshot:* every key acted as the key **one octave higher**
+than intended: G4/G#4/A4/A#4/B4 → p+28 = 0/5/7/9/11 (swing ✅), C4 → p+24 = 4 and C#4 → 5
+(mode ✅); keys above C#5 had no function. The byte meanings are safe either way (the values match
+the guide's lists). Two possible causes, not yet separated:
+1. **Oct+ was on** during the test (p+20 = 5; confirmed by the owner), and the arp shortcut keys
+   follow the octave shift.
+2. The keys were named from the editor's on-screen keyboard, which then used the Play mk3 note names
+   (one octave lower than Akai's). The editor now uses Akai's note names for the Plus.
+
+Test protocol from now on: **centre the octave first** (press Oct− and Oct+ together; the
+inspector should show p+20 = 4) and name keys Akai's way (lowest key = C3). A one-off test settles
+the cause: with Oct+ on, hold Arp and press the lowest key. If p+25 changes (div 1/4) the shortcuts
+use physical keys; if p+24 changes to 4 (Order, the C4 function) they follow the octave shift.
 
 > **Key names:** the guide uses middle C = note 60 = **C4**. With the keyboard at its centre octave the
 > lowest key is **C3** and the highest **C6**. The arp shortcut keys are the lowest 26 keys (C3 … C#5).
