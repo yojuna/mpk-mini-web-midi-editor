@@ -86,6 +86,7 @@ function check(name, actual, expected) {
     check("Plus mode on", await page.evaluate(() => document.body.classList.contains("device-plus")), true);
     check("Through port skipped", await page.textContent("#connStatusText"), "Connected: MPK mini Plus MIDI 1");
     check("37 keys", await page.$$eval(".piano-key", k => k.length), 37);
+    check("Akai note names (48 = C3, 84 = C6)", await page.$$eval(".piano-key .key-label", l => [l[0].textContent, l[l.length - 1].textContent]), ["C3", "C6"]);
     check("Play-only panels hidden", await page.isVisible(".sound-panel") || await page.isVisible("#sendDeviceBtn"), false);
     check("Knob CCs", await page.$$eval(".knob-cc-input", i => i.map(x => +x.value)), [70, 71, 72, 73, 74, 75, 76, 77]);
     check("Octave (p+20 = 5)", await page.textContent("#octValDisplay"), "1");

@@ -9,6 +9,7 @@ import {
   AFTERTOUCH_MODES,
   JOYSTICK_MODES,
   midiNoteToName,
+  setNoteOctaveOffset,
   createDefaultPresetState,
   parseMpkFile,
   serializeMpkFile,
@@ -1025,6 +1026,8 @@ class AppController {
     this.deviceModel = model;
     const isPlus = model === "plus";
     document.body.classList.toggle("device-plus", isPlus);
+    // Plus: Akai's naming from its User Guide (middle C = 60 = C4), so labels match the keyboard
+    setNoteOctaveOffset(isPlus ? -1 : -2);
 
     this.modelTitle.innerHTML = isPlus ? "MPK mini Plus <span>Web Editor</span>" : "MPK mini Play mk3 <span>Web Editor</span>";
     document.title = isPlus ? "Akai MPK mini Plus — Web Editor" : "Akai MPK Mini Play mk3 — Web Favorite Editor";

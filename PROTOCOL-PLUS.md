@@ -119,11 +119,11 @@ Values in the "Seen" column are from slots 0 / 1 / 2. "fw" = hackai-mpk program 
 | p+21 | 0x14 | 12 | Transpose 0–24, 12 = 0. Global `Trans` | 🔷 | |
 | p+22 | 0x15 | 0 / 0 / 1 | `Tprt` Off/On (transport button behaviour). Global menu | 🔷 | |
 | p+23 | 0x16 | 0 | **Arp on/off** | ✅ | Arp on: 0 → 1 |
-| p+24 | 0x17 | 0 | **Arp mode**: 0 Up, 1 Down, 2 Excl, 3 Incl, 4 Order, 5 Rand? | 🟡 | Round 2: 0 → 4 → 5 while holding Arp and pressing keys; fits the key order (C4 = Order, C#4 = Rand) |
+| p+24 | 0x17 | 0 | **Arp mode**: 0 Up, 1 Down, 2 Excl, 3 Incl, 4 Order, 5 Rand | ✅ 4, 5 · 🟡 0–3 | Round 2b: Arp + C4 → 4 (Order), Arp + C#4 → 5 (Rand). 0–3 assumed from the key order |
 | p+25 | 0x18 | 2 | **Arp time division** | ✅ byte, 🟡 values | Changed 2 → 4. Guide order 1/4, 1/4T, 1/8, 1/8T, 1/16, … gives 2 = 1/8, 4 = 1/16 |
 | p+26 | 0x19 | 0 | **Arp clock**: 0 Internal, 1 External, 2 CV Trig? | 🟡 | Round 2: 0 → 1 (C#5 "Sync" cycles the clock) |
 | p+27 | 0x1A | 1 / 0 / 0 | **Arp latch** Off/On | 🟡 | Round 2: 0 → 1 → 0 (D4 toggles latch) |
-| p+28 | 0x1B | 0 | **Arp swing, stored as % − 50** (0 = 50 %) | 🟡 | Round 2: 0 → 14 = 64 % (C5 = swing 64 %, the highest) |
+| p+28 | 0x1B | 0 | **Arp swing, stored as % − 50**: 0, 5, 7, 9, 11, 14 = 50, 55, 57, 59, 61, 64 % | ✅ | Round 2b: Arp + G4 … B4 → 0, 5, 7, 9, 11; round 2: C5 → 14 |
 | p+29 | 0x1C | 3 | Tap tempo taps 2–4. Global `Taps` | 🔷 | |
 | p+30, p+31 | 0x1D–0x1E | `00 78` | **Tempo, 14 bits: (p+30 << 7) \| p+31** = 120 BPM | 🔷 | Tap Tempo changed **nothing** in our test: retest with the arp running |
 | p+32 | 0x1F | 0 | **Arp octave range**, 0–3 = 1–4 octaves | 🟡 | Round 2: 0 → 2 → 3 (D#4…F#4 set 1–4 octaves) |
@@ -206,6 +206,15 @@ type what the keyboard's screen shows. Value lists to expect are in
 *First pass (2026-12-13), several keys per snapshot, unlabelled:* p+24 0 → 4 → 5, p+26 0 → 1,
 p+27 0 → 1 → 0, p+28 0 → 14, p+32 0 → 2 → 3. Interpreted in table 5.2 as mode, clock, latch, swing and
 octave range (🟡). Confirm with one labelled key per snapshot.
+
+*Second pass (2026-12-13), one key per snapshot:* the keys were named from the editor's on-screen
+keyboard, which then used the Play mk3 note names (one octave lower than Akai's). Shifted by an
+octave, every result matches the guide: G4/G#4/A4/A#4/B4 → p+28 = 0/5/7/9/11 (swing ✅),
+C4 → p+24 = 4 and C#4 → 5 (mode ✅). Keys above C#5 have no function. The editor now uses
+Akai's note names for the Plus.
+
+> **Key names:** the guide uses middle C = note 60 = **C4**. With the keyboard at its centre octave the
+> lowest key is **C3** and the highest **C6**. The arp shortcut keys are the lowest 26 keys (C3 … C#5).
 
 | Keys | Expect to find |
 |---|---|

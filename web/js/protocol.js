@@ -56,8 +56,15 @@ export const JOYSTICK_MODES = ["Pitchbend", "Single CC", "Dual CC"];
 
 export const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
+// Octave numbering differs between Akai products: the Play mk3 editor labels note 36 as C1
+// (offset -2), while the MPK mini Plus User Guide uses note 0 = C-1, note 60 = C4 (offset -1).
+let noteOctaveOffset = -2;
+export function setNoteOctaveOffset(offset) {
+  noteOctaveOffset = offset;
+}
+
 export function midiNoteToName(midiNote) {
-  const octave = Math.floor(midiNote / 12) - 2;
+  const octave = Math.floor(midiNote / 12) + noteOctaveOffset;
   const name = NOTE_NAMES[midiNote % 12];
   return `${name}${octave}`;
 }

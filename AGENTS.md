@@ -35,6 +35,9 @@ Every parameter and value list from Akai's User Guide v1.2: [`docs/reference/use
   Our offset `p+N` = hackai-mpk's program offset `N − 1`.
 - Default map (program 1 "MPC"): keys ch 1; pads notes 36–51 on ch 10 (CC 16–31, PC 0–15);
   knobs CC 70–77; mod wheel CC 1; transport CC 115–119; sustain CC 64.
+- Note names: for the Plus the editor uses Akai's convention (middle C = 60 = C4; the keys span C3–C6 at
+  the centre octave). The Play mk3 mode keeps the original convention (60 = C3). Name keys this way in
+  test instructions: the arp shortcut keys are the lowest 26 keys, C3 … C#5.
 - Arp, Tap Tempo, Note Repeat, Full Level, Oct±, Bank A/B, Scales, Chords, Shift, Home, Prog Select
   and the encoder send **no MIDI**; they change state inside the keyboard (visible in slot 0).
 
@@ -110,6 +113,4 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
 - Decode the arp block (p+23 – p+28, p+32 – p+35), joystick (p+36 – p+42), scale/chord
   (p+43 – p+49), CV (p+50 – p+55), pad mode / knob mode values, and the 2562 bytes after the program.
 - Confirm slots 3–8 answer and match program names on the keyboard.
-- Show note names in Akai's convention for the Plus (note 0 = C-1, so 36 = C2); the editor still uses
-  the Play mk3 convention (36 = C1).
 - Later: write support (after reading is fully mapped and dumps are backed up), Plus preset files.
