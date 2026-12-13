@@ -63,6 +63,7 @@ Every parameter and value list from Akai's User Guide v1.2: [`docs/reference/use
 | `web/js/app.js` | UI controller. `detectDevice()` / `setDeviceModel()` switch between `"play"` and `"plus"`; Plus read path: `readPlusProgram()`, `applyPlusPayload()`, Program Inspector (`renderPlusInspector()`, `takePlusSnapshot()`) |
 | `web/js/midi.js` | Web MIDI manager: port auto-select, identity request, Play mk3 and Plus SysEx requests |
 | `web/js/plus-protocol.js` | **MPK mini Plus protocol**: message builders, payload parser, field table with confidence levels, diff helpers |
+| `web/js/plus-autocheck.js` | Automatic checks: write a test value to Live, read back, confirm from MIDI or the screen, restore |
 | `web/js/protocol.js` | Play mk3 protocol and `.mpkminiplaymk3` file codec (original project) |
 | `web/js/factory-presets.js` | Play mk3 factory presets (base64) |
 | `web/css/app.css` | Styles; Plus mode rules are at the end (`body.device-plus …`) |
@@ -97,8 +98,10 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
 
 1. **Writes to the MPK mini Plus are limited to the owner-triggered Live test write** in the Program
    Inspector: it needs a backup of all 9 slots first, writes slot 0 (live RAM) only, changes only the
-   name bytes, then reads back and compares every byte (and offers Undo). `buildPlusLiveWrite()`
-   refuses any slot but 0. Do not add other writes (stored slots 1–8, other commands, automatic
+   name bytes, then reads back and compares every byte (and offers Undo). The **automatic checks**
+   (`web/js/plus-autocheck.js`, owner-started, also after a backup) write one test value at a time to
+   slot 0, read back, check the keyboard's MIDI or ask the owner about the screen, and restore the
+   original Live program at the end. `buildPlusLiveWrite()` refuses any slot but 0. Do not add other writes (stored slots 1–8, other commands, automatic
    writes) unless the owner explicitly asks in the current conversation. `tests/plus-sim.test.js`
    checks that nothing but identity/`0x66` reads is sent before the owner clicks, and that no write
    ever targets a stored slot.

@@ -216,6 +216,14 @@ In the live slot these produced **no byte change**:
   before. Undo wrote the original back: read-back matched and the screen showed `PGM1: MPC` again.
   So the write format, slot 0 = live RAM, and read-back verification all work on our device.
 
+- **Automatic checks (2026-12-13, not yet run on the keyboard):** Program Inspector → "Automatic
+  checks". 22 checks, each writing one test value to Live from the original program, verified by
+  read-back: pad note/channel/mode CC/mode PC/aftertouch, keys channel, octave, transpose, knob CC,
+  knob relative values (recorded), joystick X/Y, key-sequence note length (duration ratio of a
+  length-1 and a length-4 note), drum layout (one byte at p+1871, decided by which pad's note plays,
+  then confirmed with pad 3), screen checks for scale/chord/inversion/CV names, and a probe of p+332.
+  The original Live program is restored and verified at the end.
+
 ### 6.1 Stored programs (all slots answer)
 
 The backup read every slot (✅ slots 3–8 answer too). Factory programs on our unit:

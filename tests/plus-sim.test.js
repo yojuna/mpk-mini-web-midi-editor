@@ -169,11 +169,38 @@ function check(name, actual, expected) {
     check("Undo verified", await page.textContent("#plusWriteStatus"), "✅ Undo written and verified.");
     const liveUndone = await page.evaluate(() => window.__fake.live.slice());
     check("Device back to the original bytes", JSON.stringify(liveUndone) === JSON.stringify(liveBefore), true);
+    // Automatic checks: pass the first by sending the expected MIDI, skip to a screen check, answer, stop
+    const origLive = await page.evaluate(() => window.__fake.live.slice());
+    const midiIn = (arr) => page.evaluate(a => window.__input.onmidimessage({ data: new Uint8Array(a), timeStamp: performance.now() }), arr);
+    await page.click("#plusAutoStartBtn");
+    await page.waitForFunction(() => /Hit pad 1/.test(document.querySelector("#plusAutoPrompt").textContent), null, { timeout: 8000 }).catch(async e => {
+      console.log("DBG", await page.textContent("#plusAutoStatus"), "|", await page.textContent("#plusAutoPrompt"), "|", (await page.inputValue("#plusSnapLog")).split("\n").slice(-4).join(" // "), errors); throw e; });
+    const padNoteWritten = await page.evaluate(() => window.__fake.live[56]);
+    await midiIn([0x99, 41, 100]);
+    await page.waitForFunction(() => /Check 2 of/.test(document.querySelector("#plusAutoStatus").textContent), null, { timeout: 8000 });
+    for (let k = 0; k < 40; k++) {
+      const st = await page.textContent("#plusAutoStatus");
+      if (/Scale type/.test(st) && /Expected on screen/.test(await page.textContent("#plusAutoExpected"))) break;
+      if (await page.isVisible("#plusAutoSkipBtn")) await page.click("#plusAutoSkipBtn");
+      await page.waitForTimeout(150);
+    }
+    const scaleWritten = await page.evaluate(() => [window.__fake.live[43], window.__fake.live[45]]);
+    await page.click("#plusAutoYesBtn");
+    await page.waitForFunction(() => /Chord type/.test(document.querySelector("#plusAutoStatus").textContent), null, { timeout: 8000 });
+    await page.click("#plusAutoStopBtn");
+    await page.waitForFunction(() => /AUTO-CHECK done/.test(document.querySelector("#plusAutoStatus").textContent), null, { timeout: 8000 });
+    const alog = await page.inputValue("#plusSnapLog");
+    check("Auto-check wrote the test values to Live", [padNoteWritten, scaleWritten], [41, [1, 6]]);
+    check("Auto-check results logged", [/AUTO-CHECK pad-note: PASS/.test(alog), /AUTO-CHECK scale-name: PASS/.test(alog), /original Live program restored and verified/.test(alog)], [true, true, true]);
+    const liveRestored = await page.evaluate(() => window.__fake.live.slice());
+    check("Auto-check restored the original Live bytes", JSON.stringify(liveRestored) === JSON.stringify(origLive), true);
+
     const anyOtherSlot = await page.evaluate(() => window.__fake.sent.filter(b => b[4] === 0x64 && b[7] !== 0).length);
     check("No write ever targets a stored slot", anyOtherSlot, 0);
   } catch (err) {
     failures.push(err.message);
-    console.log("ERROR", err.message);
+    console.log("ERROR", err.message, "\n", err.stack.split("\n").find(l => l.includes("plus-sim.test.js")));
+    try { console.log("STATE", await page.textContent("#plusAutoStatus"), "|", await page.textContent("#plusAutoPrompt"), "|", await page.textContent("#plusAutoExpected"), "|", (await page.inputValue("#plusSnapLog")).split("\n").slice(-5).join(" // ")); } catch (_) {}
   }
 
   check("No page errors", errors, []);

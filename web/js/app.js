@@ -18,6 +18,7 @@ import {
   buildSendFavoriteSysEx
 } from "./protocol.js";
 import { MidiManager, AudioPreview } from "./midi.js";
+import { PlusAutoCheck } from "./plus-autocheck.js";
 import { buildPlusLiveWrite, withPlusName, PLUS_PAYLOAD_LEN,
   PLUS_MODEL_ID,
   PLUS_HEADER_FIELDS,
@@ -216,6 +217,14 @@ class AppController {
     this.plusTestWriteBtn = document.getElementById("plusTestWriteBtn");
     this.plusUndoWriteBtn = document.getElementById("plusUndoWriteBtn");
     this.plusWriteStatus = document.getElementById("plusWriteStatus");
+    const $ = (id) => document.getElementById(id);
+    this.plusAuto = new PlusAutoCheck(this, {
+      status: $("plusAutoStatus"), prompt: $("plusAutoPrompt"), expected: $("plusAutoExpected"),
+      yesBtn: $("plusAutoYesBtn"), noBtn: $("plusAutoNoBtn"), answer: $("plusAutoAnswer"),
+      answerBtn: $("plusAutoAnswerBtn"), missedBtn: $("plusAutoMissedBtn"), nextBtn: $("plusAutoNextBtn"),
+      skipBtn: $("plusAutoSkipBtn"), stopBtn: $("plusAutoStopBtn"),
+    });
+    this.plusAutoStartBtn = $("plusAutoStartBtn");
     this.plusWatchStatus = document.getElementById("plusWatchStatus");
     this.plusStepSelect = document.getElementById("plusStepSelect");
     this.plusStepNextBtn = document.getElementById("plusStepNextBtn");
@@ -266,6 +275,7 @@ class AppController {
   }
 
   handleIncomingMidi(ev) {
+    if (this.plus?.midiTap) { try { this.plus.midiTap(ev); } catch (e) { console.warn(e); } }
     this.triggerRxIndicator();
     this.eventCount++;
     this.pendingEventCountUpdate = true;
@@ -1519,6 +1529,14 @@ class AppController {
     this.plusBackupBtn?.addEventListener("click", () => this.backupPlusSlots());
     this.plusTestWriteBtn?.addEventListener("click", () => this.plusTestWrite());
     this.plusUndoWriteBtn?.addEventListener("click", () => this.plusUndoWrite());
+    this.plusAutoStartBtn?.addEventListener("click", async () => {
+      this.plusAutoStartBtn.disabled = true;
+      try { await this.plusAuto.start(); } finally { this.plusAutoStartBtn.disabled = false; }
+    });
+    const autoBtn = (id, which) => document.getElementById(id)?.addEventListener("click", () => this.plusAuto.press(which));
+    autoBtn("plusAutoYesBtn", "yes"); autoBtn("plusAutoNoBtn", "no"); autoBtn("plusAutoAnswerBtn", "answer");
+    autoBtn("plusAutoMissedBtn", "missed"); autoBtn("plusAutoNextBtn", "next");
+    autoBtn("plusAutoSkipBtn", "skip"); autoBtn("plusAutoStopBtn", "stop");
     const stepChanged = () => {
       if (this.plus.watching && this.plusStepSelect.selectedIndex > 0) {
         this.plusLogLine(`${this.plusTime()} STEP: ${this.plusStepSelect.value}`);

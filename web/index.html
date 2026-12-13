@@ -365,6 +365,27 @@
           <p class="plus-hint" id="plusWriteStatus"></p>
         </div>
 
+        <div class="plus-card plus-write-card">
+          <h3 class="plus-card-title">Automatic checks (Live slot only)</h3>
+          <p class="plus-hint">Needs a backup first. For each check the editor writes one test value to the Live slot, reads it back, then tells you what to press or look at and checks the result itself. Your original Live program is written back at the end (or when you press Stop). Programs 1–8 are never written.</p>
+          <div class="plus-snap-row">
+            <button type="button" class="btn btn-primary" id="plusAutoStartBtn">▶ Start automatic checks</button>
+          </div>
+          <p class="plus-auto-status" id="plusAutoStatus"></p>
+          <p class="plus-auto-prompt" id="plusAutoPrompt"></p>
+          <p class="plus-hint" id="plusAutoExpected"></p>
+          <div class="plus-snap-row">
+            <button type="button" class="btn btn-primary" id="plusAutoYesBtn" hidden>✅ Yes, it shows that</button>
+            <button type="button" class="btn btn-secondary" id="plusAutoNoBtn" hidden>❌ No</button>
+            <input type="text" id="plusAutoAnswer" class="preset-name-input" placeholder="what the screen shows" hidden style="flex: 1; min-width: 0;">
+            <button type="button" class="btn btn-primary" id="plusAutoAnswerBtn" hidden>Submit</button>
+            <button type="button" class="btn btn-secondary" id="plusAutoMissedBtn" hidden>Nothing happened</button>
+            <button type="button" class="btn btn-secondary" id="plusAutoNextBtn" hidden>Next</button>
+            <button type="button" class="btn btn-secondary" id="plusAutoSkipBtn" hidden>Skip</button>
+            <button type="button" class="btn btn-secondary" id="plusAutoStopBtn" hidden>⏹ Stop and restore</button>
+          </div>
+        </div>
+
         <div class="plus-grid">
           <div class="plus-card">
             <h3 class="plus-card-title">Decoded settings</h3>
