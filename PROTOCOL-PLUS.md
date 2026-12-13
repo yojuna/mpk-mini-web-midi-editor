@@ -8,6 +8,7 @@ Nothing here comes from Akai documentation.
 Legend: ✅ verified by a controlled change on our device · 🔷 meaning documented by the hackai-mpk firmware analysis, not yet tested by us · 🟡 likely (fits the data, not yet proven) · ❓ unknown
 
 External sources (manuals, firmware analysis, DAW scripts) are indexed in [`docs/reference/`](docs/reference/README.md).
+Parameter names and value lists come from the official User Guide v1.2: [`docs/reference/user-guide-v1.2-notes.md`](docs/reference/user-guide-v1.2-notes.md).
 
 ---
 
@@ -101,7 +102,7 @@ lands where their layout puts it.
 | p+56 | 112 | 16 pads × 7 bytes, see 5.3 | ✅ note/CC/PC, 🔷 the rest |
 | p+168 | 160 | 8 knobs × 20 bytes, see 5.4 | ✅ CC/min/max/name, 🔷 mode |
 | p+328 | 4 | `10 00 02 09` in every program seen (used by firmware, meaning unknown) | ❓ |
-| p+332 | 2562 | All zeros in our dumps. Not part of the 331-byte program. Sequencer data is a guess. | ❓ |
+| p+332 | 2562 | All zeros in our dumps. Not part of the 331-byte program. Very likely the **key and drum sequences**: the User Guide says programs hold a 64-step key sequence (up to 8 notes per step, with velocity and length) and a 16-pad × 64-step drum sequence | 🟡 |
 
 The pad and knob layout was checked by rebuilding the slot 0 dump byte for byte (p+0 to p+331).
 
@@ -192,23 +193,42 @@ change the setting, then **Take snapshot** again. **Copy log** copies the result
 
 ### Round 2: still to test
 
-For each item, write down what the keyboard screen shows before and after.
+Use the Program Inspector's change tracker on slot **Live**. Change **one** thing per snapshot and
+type what the keyboard's screen shows. Value lists to expect are in
+[`docs/reference/user-guide-v1.2-notes.md`](docs/reference/user-guide-v1.2-notes.md).
 
-1. Arp mode (Up/Down/…)
-2. Arp octave range
-3. Arp latch on/off (does p+27 change?)
-4. Arp swing, one step at a time (does p+33 change?)
-5. Tempo: turn the arp on, hold a key, change the tempo with the encoder, write down the BPM (does p+30/p+31 change?)
-6. Time division: step through every value, to build the value table for p+25
-7. Scale type and scale root note (p+44 – p+46?)
-8. Chords: turn on and pick a chord type
-9. Transpose +1 (does p+21 change?)
-10. Full Level on
-11. Global menu (SHIFT + STOP): Trans, MIDI, PadCH, PadAT, Taps, Tprt, each **confirmed with the encoder press**
-12. A knob's CC, min, max and mode changed in the menu (SHIFT + PROG SELECT, turn the knob); does p+168+3 change for relative?
-12a. A pad's mode set to CC and PC (does +3 become 1/2, and in which order?), toggle on, colours
-13. Read slots 3–8 (does every slot answer? do the names match the programs on the screen?)
-14. Save a raw dump of every program for safekeeping
+**A. Arpeggiator, with the key shortcuts** (hold **Arp**, press the key, release; one key per snapshot):
+
+| Keys | Expect to find |
+|---|---|
+| C3, C#3, D3 … G3 | every time division (p+25: is C3 = 0 … G3 = 7?) |
+| G#3, A3, A#3, B3, C4, C#4 | arp mode Up, Down, Excl, Incl, Order, Rand (p+24?) |
+| D4 (twice) | latch on, then off |
+| D#4, E4, F4, F#4 | arp octave 1–4 |
+| G4, G#4, A4, A#4, B4, C5 | swing 50, 55, 57, 59, 61, 64 % (p+33?) |
+| C#5 (several times) | clock Internal / External / CV Trig |
+
+**B. Arp config menu** (Shift + Arp): Gate 10–99 %, BPM 30–240 (does p+30/p+31 change?).
+
+**C. Note Repeat config** (Shift + Note Repeat): its time division (p+34?).
+
+**D. Scales and chords** (Shift + Scales, Shift + Chords): Key C…B, each Scale, Non-S
+Ignore/Transpose, Chords on, Chord Type, Inversion.
+
+**E. Global menu** (Shift + Stop), each value **confirmed with the encoder press**: Transpose, MIDI,
+PadCH, PadAT, Taps, Trpt.
+
+**F. Edit menu** (Shift + Prog Select, then touch the control):
+joystick X-Axis / Y-Axis (Pitch, 1CC, 2CC) and their CCs; one pad's PMode (Note, ProgCh, CC#), Toggle,
+On/Off colour; one knob's Mode (Absolute → Relative), CC, HiVal, LoVal.
+
+**G. CV Setup** (Shift + Bank A/B): Src, Order, Gate, Mod, Bend, IDiv, 0Div.
+
+**H. Sequencer:** open Step Edit (Shift + Oct−), add one note at step 1, snapshot; change its length;
+add a drum hit. Do bytes after p+331 change?
+
+**I. Slots:** read slots 3–8, check the names against the programs on the keyboard, and **Save raw
+dump (.syx)** for each, as a backup before any write test.
 
 ## 8. Editor support status
 

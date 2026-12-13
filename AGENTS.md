@@ -19,6 +19,7 @@ A zero-dependency, browser-only Web MIDI editor for Akai keyboards, hosted on Gi
 ## The device (MPK mini Plus) in one screen
 
 Full summary: [`docs/reference/mpk-mini-plus-device.md`](docs/reference/mpk-mini-plus-device.md).
+Every parameter and value list from Akai's User Guide v1.2: [`docs/reference/user-guide-v1.2-notes.md`](docs/reference/user-guide-v1.2-notes.md).
 
 - 37 keys, 16 RGB pads (banks A/B), 8 endless knobs, pitch + mod wheels, joystick, arp, sequencer,
   scales/chords, CV/Gate, DIN MIDI in/out. MCU: Artery AT32F415. USB VID `0x09E8`, PID `0x0054`.
@@ -29,7 +30,8 @@ Full summary: [`docs/reference/mpk-mini-plus-device.md`](docs/reference/mpk-mini
 - Identity: request `F0 7E 7F 06 01 F7` → reply `F0 7E 7F 06 02 47 54 00 19 00 01 01 03 00 …`.
 - Read a program: `F0 47 7F 54 66 00 01 <slot> F7` → `F0 47 7F 54 67 16 4E <2894-byte payload> F7`.
   Slot 0 = live state (RAM), slots 1–8 = stored programs.
-- Payload = slot byte + the firmware's 331-byte program + 2562 bytes (unknown, zeros so far).
+- Payload = slot byte + the firmware's 331-byte program + 2562 bytes (zeros so far; very likely the
+  key and drum sequences).
   Our offset `p+N` = hackai-mpk's program offset `N − 1`.
 - Default map (program 1 "MPC"): keys ch 1; pads notes 36–51 on ch 10 (CC 16–31, PC 0–15);
   knobs CC 70–77; mod wheel CC 1; transport CC 115–119; sustain CC 64.
@@ -60,7 +62,7 @@ Full summary: [`docs/reference/mpk-mini-plus-device.md`](docs/reference/mpk-mini
 | `web/css/app.css` | Styles; Plus mode rules are at the end (`body.device-plus …`) |
 | `PROTOCOL-PLUS.md` | **Source of truth for the Plus protocol**: byte map, confidence, evidence, test plan, reference dumps |
 | `PROTOCOL.md` | Play mk3 protocol (original project) |
-| `docs/reference/` | External sources index, device summary, notes on hackai-mpk firmware analysis. Local-only PDFs in `docs/reference/manuals/` (git-ignored) |
+| `docs/reference/` | External sources index, device summary, User Guide v1.2 extraction, notes on hackai-mpk firmware analysis. Official PDFs in `docs/reference/manuals/` |
 | `tests/plus-sim.test.js` | Headless test: fake Web MIDI replaying real dumps from `tests/fixtures/plus-dumps.json` |
 | `quickstart.txt`, `akai.txt` | Leftovers from the original project (Play mk3 editor guide text, a stub) |
 
@@ -108,5 +110,4 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
 - Decode the arp block (p+23 – p+28, p+32 – p+35), joystick (p+36 – p+42), scale/chord
   (p+43 – p+49), CV (p+50 – p+55), pad mode / knob mode values, and the 2562 bytes after the program.
 - Confirm slots 3–8 answer and match program names on the keyboard.
-- Read the User Guide v1.2 for official parameter lists (blocked in the cloud; see `docs/reference/`).
 - Later: write support (after reading is fully mapped and dumps are backed up), Plus preset files.

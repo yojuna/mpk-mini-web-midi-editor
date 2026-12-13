@@ -1048,6 +1048,8 @@ class AppController {
     });
 
     if (isPlus) this.liveRamEnabled = false;
+    // Plus tempo range is 30–240 BPM (User Guide v1.2), Play mk3 is 60–240
+    this.arpTempo.min = isPlus ? "30" : "60";
 
     if (changed) {
       this.selectedSlot = 0;

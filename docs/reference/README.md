@@ -2,7 +2,8 @@
 
 External sources about the MPK mini Plus, collected on 2026-12-13, and what each is good for.
 Our own findings live in [`../../PROTOCOL-PLUS.md`](../../PROTOCOL-PLUS.md); a single-page summary of
-the device is in [`mpk-mini-plus-device.md`](mpk-mini-plus-device.md).
+the device is in [`mpk-mini-plus-device.md`](mpk-mini-plus-device.md); every parameter and value list
+from the official User Guide is in [`user-guide-v1.2-notes.md`](user-guide-v1.2-notes.md).
 
 **Why the files themselves are not in this repo:** Akai's manuals and scripts are copyrighted and
 not licensed for redistribution, and hackai-mpk is GPL-3.0 while this repo is MIT. So this folder
@@ -13,7 +14,7 @@ To keep a local copy of the official PDFs, put them in [`manuals/`](manuals/) (P
 
 | Source | URL | Use it for | Status |
 |---|---|---|---|
-| MPK mini Plus **User Guide v1.2** (PDF) | https://cdn.inmusicbrands.com/akai/attachments/mpkminiplus/MPK%20mini%20Plus%20-%20User%20Guide%20-%20v1.2.pdf | Controls, menus, parameter names and ranges (arp, scales, chords, joystick modes p22, Global settings p11) | Not read yet: the host is blocked in our cloud sessions. sha256 per rackforge: `5ae891906537208c41f3ac9b2927c1130b1c4d26e9f6a01b70480e995873ccaf` |
+| MPK mini Plus **User Guide v1.2** (PDF) | https://cdn.inmusicbrands.com/akai/attachments/mpkminiplus/MPK%20mini%20Plus%20-%20User%20Guide%20-%20v1.2.pdf | Controls, menus, every parameter with its value list, sequencer limits, specs | ✅ Read 2026-12-13 (sha256 `5ae89190…73ccaf`, matches). Extraction: [`user-guide-v1.2-notes.md`](user-guide-v1.2-notes.md) |
 | Akai Ableton Live remote script (beta) | https://cdn.inmusicbrands.com/akai/attachments/MPK%20mini%20Plus%20Control%20Script.zip | Default CCs and notes (`UserConfiguration.txt`) | Not read; summarised by rackforge |
 | Akai FL Studio script (beta) | https://cdn.inmusicbrands.com/akai/attachments/MPK%20mini%20Plus%20FL%20Studio%20Beta%20Script.zip | Default CCs (`config.py`) | Not read; summarised by rackforge |
 | Product page | https://www.akaipro.com/mpk-mini-plus | Specs, downloads (Program Editor, firmware) | Blocked in cloud sessions |
@@ -51,8 +52,4 @@ To keep a local copy of the official PDFs, put them in [`manuals/`](manuals/) (P
 
 ## Still to collect
 
-- Read the User Guide v1.2 and add the parameter lists (arp modes, time divisions, swing values,
-  scale and chord lists, joystick and CV settings) to `mpk-mini-plus-device.md`. Either allow
-  `cdn.inmusicbrands.com` in the cloud environment's network settings, or drop the PDF into
-  `manuals/` from your own computer and ask Claude to read it.
 - Current firmware version and changelog from Akai's site.

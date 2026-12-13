@@ -1,6 +1,7 @@
 # Akai MPK mini Plus: device summary
 
-One-page summary for working on this editor. Sources: our own tests (see `PROTOCOL-PLUS.md`),
+One-page summary for working on this editor. For every parameter's value list see
+[`user-guide-v1.2-notes.md`](user-guide-v1.2-notes.md). Sources: our own tests (see `PROTOCOL-PLUS.md`),
 [hackai-mpk](hackai-mpk-notes.md), and the rackforge source table (which cites Akai's scripts and
 User Guide). Each fact says where it comes from: **[ours]**, **[hackai]**, **[akai]** (via rackforge or
 Akai's own scripts), **[daw]** (DAW integration code).
@@ -48,6 +49,9 @@ Linux also lists `Midi Through Port-0` first. The editor skips it. [ours] [daw]
   `FLStudio20`, `Garageband`, `Chromatic`, `MajorPads`, `MinorPads`. [hackai]
 - Program = 331 bytes; SysEx payload = slot + program + 2562 bytes (unknown, zeros so far). [ours] [hackai]
 - Read: `F0 47 7F 54 66 00 01 <slot> F7` → `F0 47 7F 54 67 16 4E <2894 bytes> F7`. [ours]
+- Each program also holds a key sequence (64 steps × up to 8 notes, velocity + length) and a drum
+  sequence (16 pads × 64 steps): probably the 2562 bytes after the program. [akai UG p14–25]
+- The official Program Editor saves `.mpkminiplus` files and can send to 8 slots or RAM. [akai UG p26]
 - Write: not tested. Full layout in `PROTOCOL-PLUS.md`.
 
 ## Settings you can change on the keyboard
@@ -57,5 +61,8 @@ Linux also lists `Midi Through Port-0` first. The editor skips it. [ours] [daw]
 | SHIFT + STOP (Global menu) | Trans −12…+12, MIDI ch, PadCH, PadAT Off/Chan/Poly, Taps 2–4, Tprt Off/On | p+21, p+19, p+17, p+18, p+29, p+22 [hackai] |
 | SHIFT + PROG SELECT, touch a control | Edit that pad/knob (pad: Note, CC, PC, colours, mode, toggle) | pad and knob records [hackai] |
 | HOME + SAVE | Save the live program to a stored program | [hackai] |
-| Oct−/Oct+ | Octave | p+20 [ours] |
+| Oct−/Oct+ | Octave −4…+4 (both = centre) | p+20 [ours] |
+| Hold Arp + key C3…C#5 | Arp division, mode, latch, octave, swing, sync | arp block [akai UG p17] |
+| Shift + Arp / Note Repeat / Scales / Chords / Bank A/B | Config menus (arp, note repeat, scales, chords, CV) | [akai UG p5–11] |
+| Shift + Oct− / Oct+ | Step editor / live sequencer | [akai UG p14–16] |
 | Arp button / Note Repeat / Scales | on/off | p+23 / p+35 / p+43 [ours] |
