@@ -1,0 +1,124 @@
+// Headless check of MPK mini Plus mode against a simulated keyboard.
+// Replays real program dumps (tests/fixtures/plus-dumps.json) through a fake Web MIDI API.
+//
+// Run:  node tests/plus-sim.test.js
+// Needs: Playwright with Chromium (`require('playwright')`). No other dependencies.
+// Exits non-zero on failure.
+
+const { chromium } = require("playwright");
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+const WEB = path.join(__dirname, "..", "web");
+const fixtures = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "plus-dumps.json")));
+const payloads = {};
+for (const [slot, hex] of Object.entries(fixtures.slots)) {
+  const bytes = hex.split(" ").map(h => parseInt(h, 16));
+  while (bytes.length < fixtures.payloadLength) bytes.push(0);
+  payloads[slot] = bytes;
+}
+
+const TYPES = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
+const server = http.createServer((req, res) => {
+  let p = path.join(WEB, decodeURIComponent(req.url.split("?")[0]));
+  if (p.endsWith("/")) p += "index.html";
+  fs.readFile(p, (err, data) => {
+    if (err) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "Content-Type": TYPES[path.extname(p)] || "application/octet-stream" });
+    res.end(data);
+  });
+});
+
+// Fake Web MIDI: a Linux "Midi Through" port plus an MPK mini Plus that answers the identity
+// request and program reads. Records everything the page sends.
+function fakeMidi(payloads) {
+  const live = payloads["0"].slice();
+  window.__fake = { live, sent: [] };
+  const input = { id: "in1", name: "MPK mini Plus MIDI 1", state: "connected", onmidimessage: null };
+  const through = { id: "in0", name: "Midi Through Port-0", state: "connected", onmidimessage: null };
+  const reply = (arr) => setTimeout(() => input.onmidimessage && input.onmidimessage({ data: new Uint8Array(arr), timeStamp: 0 }), 10);
+  const output = {
+    id: "out1", name: "MPK mini Plus MIDI 1", state: "connected",
+    send(bytes) {
+      bytes = Array.from(bytes);
+      window.__fake.sent.push(bytes);
+      if (bytes[1] === 0x7E && bytes[3] === 0x06 && bytes[4] === 0x01) {
+        reply([0xF0, 0x7E, 0x7F, 0x06, 0x02, 0x47, 0x54, 0x00, 0x19, 0x00, 0x01, 0x01, 0x03, 0x00, 0, 0, 0, 0, 0x54, 0x45, 0x53, 0x54, 0x00, 0xF7]);
+      } else if (bytes[1] === 0x47 && bytes[3] === 0x54 && bytes[4] === 0x66) {
+        const p = bytes[7] === 0 ? window.__fake.live : payloads[String(bytes[7])];
+        if (p) reply([0xF0, 0x47, 0x7F, 0x54, 0x67, (p.length >> 7) & 0x7F, p.length & 0x7F, ...p, 0xF7]);
+      }
+    },
+  };
+  const throughOut = { id: "out0", name: "Midi Through Port-0", state: "connected", send() {} };
+  navigator.requestMIDIAccess = async () => ({
+    inputs: new Map([["in0", through], ["in1", input]]),
+    outputs: new Map([["out0", throughOut], ["out1", output]]),
+    onstatechange: null,
+  });
+  window.__input = input;
+}
+
+const failures = [];
+function check(name, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}: ${JSON.stringify(actual)}${ok ? "" : `  (expected ${JSON.stringify(expected)})`}`);
+  if (!ok) failures.push(name);
+}
+
+(async () => {
+  await new Promise(r => server.listen(0, r));
+  const url = `http://localhost:${server.address().port}/`;
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("dialog", d => { errors.push(`dialog: ${d.message()}`); d.dismiss(); });
+  await page.addInitScript(fakeMidi, payloads);
+
+  try {
+    await page.goto(url);
+    await page.click("#connectMidiBtn");
+    await page.waitForFunction(() => document.querySelector("#presetNameInput").value === "MPC", null, { timeout: 5000 });
+
+    check("Plus mode on", await page.evaluate(() => document.body.classList.contains("device-plus")), true);
+    check("Through port skipped", await page.textContent("#connStatusText"), "Connected: MPK mini Plus MIDI 1");
+    check("37 keys", await page.$$eval(".piano-key", k => k.length), 37);
+    check("Play-only panels hidden", await page.isVisible(".sound-panel") || await page.isVisible("#sendDeviceBtn"), false);
+    check("Knob CCs", await page.$$eval(".knob-cc-input", i => i.map(x => +x.value)), [70, 71, 72, 73, 74, 75, 76, 77]);
+    check("Octave (p+20 = 5)", await page.textContent("#octValDisplay"), "1");
+    check("Tempo (p+30/31)", await page.inputValue("#arpTempo"), "120");
+    check("Pad aftertouch Poly (p+18)", await page.inputValue("#aftertouchSelect"), "2");
+
+    // Change tracker
+    await page.click("#plusSnapBtn");
+    await page.waitForFunction(() => document.querySelector("#plusSnapLog").value.includes("baseline"));
+    await page.evaluate(() => { window.__fake.live[20] = 6; window.__fake.live[23] = 1; });
+    await page.fill("#plusSnapLabel", "test change");
+    await page.click("#plusSnapBtn");
+    await page.waitForFunction(() => document.querySelector("#plusSnapLog").value.includes("test change"));
+    const log = await page.inputValue("#plusSnapLog");
+    check("Tracker finds p+20 and p+23", log.includes("p+20") && log.includes("p+23"), true);
+
+    // Another slot
+    await page.click('.slot-btn[data-slot="2"]');
+    await page.waitForFunction(() => document.querySelector("#presetNameInput").value === "AbletonLive", null, { timeout: 5000 });
+    check("Slot 2 name", await page.inputValue("#presetNameInput"), "AbletonLive");
+
+    // Safety: only identity requests and 0x66 reads may be sent to a Plus
+    const bad = await page.evaluate(() => window.__fake.sent.filter(b =>
+      !(b[1] === 0x7E && b[4] === 0x01) && !(b[1] === 0x47 && b[3] === 0x54 && b[4] === 0x66)));
+    check("Nothing but identity/read requests sent", bad, []);
+  } catch (err) {
+    failures.push(err.message);
+    console.log("ERROR", err.message);
+  }
+
+  check("No page errors", errors, []);
+  await browser.close();
+  server.close();
+  console.log(failures.length ? `\n${failures.length} failure(s)` : "\nAll checks passed");
+  process.exit(failures.length ? 1 : 0);
+})();

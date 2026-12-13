@@ -1,0 +1,13 @@
+# CLAUDE.md
+
+@AGENTS.md
+
+## Claude Code notes
+
+- Before changing anything about the MPK mini Plus protocol, read `PROTOCOL-PLUS.md` and
+  `docs/reference/mpk-mini-plus-device.md`.
+- The owner tests on real hardware in their own browser; give them step-by-step instructions and
+  ask them to paste back the change-tracker log (Program Inspector → Copy log) or console output.
+- Run `node tests/plus-sim.test.js` after editing `web/js/`. Chromium and Playwright are
+  pre-installed in cloud sessions.
+- Work on the session's development branch. The live site only updates when `main` changes.

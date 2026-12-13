@@ -5,7 +5,9 @@ different keyboard, so its SysEx protocol had to be worked out from a real devic
 This file records everything found so far, how it was found, and what is still unknown.
 Nothing here comes from Akai documentation.
 
-Legend: ✅ verified by a controlled change on the device · 🟡 likely (fits the data, not yet proven) · ❓ unknown
+Legend: ✅ verified by a controlled change on our device · 🔷 meaning documented by the hackai-mpk firmware analysis, not yet tested by us · 🟡 likely (fits the data, not yet proven) · ❓ unknown
+
+External sources (manuals, firmware analysis, DAW scripts) are indexed in [`docs/reference/`](docs/reference/README.md).
 
 ---
 
@@ -85,83 +87,86 @@ length field and payload are different: the Play mk3 sends 215 bytes, the Plus 2
 
 ### 5.1 Overview
 
+The payload is the slot byte followed by the firmware's **331-byte program** (p+1 … p+331), then
+2562 more bytes. Independent firmware analysis (hackai-mpk, see
+[`docs/reference/hackai-mpk-notes.md`](docs/reference/hackai-mpk-notes.md)) describes the same
+331-byte program: **our `p+N` = their program offset `N − 1`**. Every field we verified ourselves
+lands where their layout puts it.
+
 | Offset | Size | Content | Status |
 |---|---|---|---|
 | p+0 | 1 | Slot number | ✅ |
 | p+1 | 16 | Program name, ASCII, zero-padded | ✅ |
-| p+17 | 39 | Settings (channels, octave, arp, note repeat, scales…), see 5.2 | partly |
-| p+56 | 112 | 16 pads × 7 bytes, see 5.3 | ✅ except 4 bytes per pad |
-| p+168 | 160 | 8 knobs × 20 bytes, see 5.4 | ✅ except 1 byte per knob |
-| p+328 | 4 | `10 00 02 09` in every program seen | ❓ |
-| p+332 | 2562 | All zeros so far. Probably sequencer patterns or custom chord data. | ❓ |
+| p+17 | 39 | Settings (channels, octave, arp, tempo, joystick, scales/chords, CV), see 5.2 | partly |
+| p+56 | 112 | 16 pads × 7 bytes, see 5.3 | ✅ note/CC/PC, 🔷 the rest |
+| p+168 | 160 | 8 knobs × 20 bytes, see 5.4 | ✅ CC/min/max/name, 🔷 mode |
+| p+328 | 4 | `10 00 02 09` in every program seen (used by firmware, meaning unknown) | ❓ |
+| p+332 | 2562 | All zeros in our dumps. Not part of the 331-byte program. Sequencer data is a guess. | ❓ |
 
-The pad and knob layout was checked by rebuilding the slot 0 dump byte for byte (p+0 to p+331)
-from the structure below.
+The pad and knob layout was checked by rebuilding the slot 0 dump byte for byte (p+0 to p+331).
 
 ### 5.2 Settings block (p+17 to p+55)
 
-Values in the "Seen" column are from slots 0 / 1 / 2.
+Values in the "Seen" column are from slots 0 / 1 / 2. "fw" = hackai-mpk program offset.
 
-| Offset | Seen | Meaning | Status | How it was found |
+| Offset | fw | Seen | Meaning | Status | Evidence |
+|---|---|---|---|---|---|
+| p+17 | 0x10 | 9 / 9 / 9 | Pad MIDI channel 0–15 (9 = ch 10). Global menu `PadCH` | ✅🔷 | Pads send on ch 10; firmware menu |
+| p+18 | 0x11 | 2 / 2 / 1 | Pad aftertouch 0–2: Off / Chan / Poly. Global `PadAT` | 🔷 | MPC = Poly, AbletonLive = Chan |
+| p+19 | 0x12 | 0 / 0 / 0 | Keyboard MIDI channel 0–15. Global `MIDI` | 🔷 | Keys send on ch 1 |
+| p+20 | 0x13 | 5 / 4 / 4 | **Keyboard octave, 4 = centre** | ✅🔷 | Oct+ twice: 4 → 5 → 6 |
+| p+21 | 0x14 | 12 | Transpose 0–24, 12 = 0. Global `Trans` | 🔷 | |
+| p+22 | 0x15 | 0 / 0 / 1 | `Tprt` Off/On (transport button behaviour). Global menu | 🔷 | |
+| p+23 | 0x16 | 0 | **Arp on/off** | ✅ | Arp on: 0 → 1 |
+| p+24 | 0x17 | 0 | Arp block (mode?) | ❓ | |
+| p+25 | 0x18 | 2 | **Arp time division** | ✅ byte, 🟡 values | Changed 2 → 4. If the list matches the Play mk3: 2 = 1/8, 4 = 1/16 |
+| p+26 – p+28 | 0x19–0x1B | `00 01 00` / `00 00 00` | Arp block (latch, octaves…?) | ❓ | p+27 was 1 in the live slot after button testing |
+| p+29 | 0x1C | 3 | Tap tempo taps 2–4. Global `Taps` | 🔷 | |
+| p+30, p+31 | 0x1D–0x1E | `00 78` | **Tempo, 14 bits: (p+30 << 7) \| p+31** = 120 BPM | 🔷 | Tap Tempo changed **nothing** in our test: retest with the arp running |
+| p+32 – p+34 | 0x1F–0x21 | `00 32 04` | Arp/timing block. p+33 = 50 is probably swing % | 🟡 | |
+| p+35 | 0x22 | 0 | **Note Repeat on/off** | ✅ | Note Repeat on: 0 → 1 |
+| p+36 – p+42 | 0x23–0x29 | `00 00 00 00 02 02 06` | Joystick setup (modes, CCs) | 🔷 block, ❓ fields | |
+| p+43 | 0x2A | 0 | **Scales on/off** | ✅ | Scales on: 0 → 1 |
+| p+44 – p+49 | 0x2B–0x30 | `00 01 00 1/0 00 00` | Scale / chord setup (type, root, chord mode…) | 🔷 block, ❓ fields | p+47 was 1 in the live slot after button testing |
+| p+50 – p+55 | 0x31–0x36 | `02 0C 0C 02 02 02` | CV setup | 🔷 block, ❓ fields | |
+
+### 5.3 Pads (p+56, 16 × 7 bytes)
+
+Pad *n* (1–16) starts at `p+56 + (n−1) × 7`. Pads 1–8 are bank A, 9–16 bank B. Field meanings from
+the keyboard's pad edit menu (SHIFT + PROG SELECT, then hit the pad), per hackai-mpk.
+
+| Byte | Menu | Meaning | Default seen | Status |
 |---|---|---|---|---|
-| p+17 | 9 / 9 / 9 | Pad MIDI channel, 0-based (9 = ch 10) | 🟡 | Pads send on ch 10 |
-| p+18 | 2 / 2 / 1 | ? | ❓ | Differs between programs |
-| p+19 | 0 / 0 / 0 | Keys MIDI channel, 0-based? | 🟡 | Keys send on ch 1 |
-| p+20 | 5 / 4 / 4 | **Keyboard octave, 4 = centre** | ✅ | Oct+ twice: 4 → 5 → 6 |
-| p+21 | 12 / 12 / 12 | Transpose, 12 = centre? | 🟡 | Untested |
-| p+22 | 0 / 0 / 1 | ? | ❓ | Differs between programs |
-| p+23 | 0 / 0 / 0 | **Arp on/off** | ✅ | Arp on: 0 → 1 |
-| p+24 | 0 | Arp mode? | ❓ | |
-| p+25 | 2 / 2 / 2 | **Arp time division** | ✅ byte, 🟡 values | Changed: 2 → 4. If the list matches the Play mk3, 2 = 1/8 and 4 = 1/16. |
-| p+26 | 0 | ? | ❓ | |
-| p+27 | 1 / 0 / 0 | ? toggle (arp latch?) | ❓ | Was 1 in the live slot after button testing |
-| p+28 | 0 | ? | ❓ | |
-| p+29 | 3 | Arp octave range? | ❓ | |
-| p+30, p+31 | 0, 120 | Tempo? (0x78 = 120 BPM) | 🟡 | Tap Tempo changed **nothing** in the dump |
-| p+32 | 0 | ? | ❓ | |
-| p+33 | 50 | Swing %? (0x32 = 50) | 🟡 | |
-| p+34 | 4 | ? | ❓ | |
-| p+35 | 0 | **Note Repeat on/off** | ✅ | Note Repeat on: 0 → 1 |
-| p+36 – p+42 | `00 00 00 00 02 02 06` | ? | ❓ | |
-| p+43 | 0 | **Scales on/off** | ✅ | Scales on: 0 → 1 |
-| p+44 – p+46 | `00 01 00` | Scale type / root? | ❓ | |
-| p+47 | 1 / 0 / 0 | ? toggle | ❓ | Was 1 in the live slot after button testing |
-| p+48 – p+55 | `00 00 02 0C 0C 02 02 02` | ? | ❓ | |
+| +0 | `Note#` | MIDI note | 36 … 51 | ✅ |
+| +1 | `CC#` | CC number | 16 … 31 | ✅ (matches DAW scripts) |
+| +2 | `PC#` | Program change | 0 … 15 | ✅ |
+| +3 | `PMode` | Note / PC / CC | 0 (= Note?) | 🔷 |
+| +4 | `Toggl` | Toggle Off / On | 0 | 🔷 |
+| +5 | `On C` | Colour when hit, palette 0–32 | 19 in MPC, 18 in AbletonLive | 🔷 |
+| +6 | `Off C` | Colour at rest, palette 0–32 | 1 in MPC, 6 in AbletonLive | 🔷 |
 
-### 5.3 Pads (p+56, 16 × 7 bytes) ✅
+The stock firmware has no per-pad MIDI channel; all pads use p+17.
 
-Pad *n* (1–16) starts at `p+56 + (n−1) × 7`. Pads 1–8 are bank A and pads 9–16 are bank B.
-
-| Byte | Meaning | Default seen |
-|---|---|---|
-| +0 | MIDI note | 36 … 51 (C1 … D#2) |
-| +1 | CC number | 16 … 31 |
-| +2 | Program change | 0 … 15 |
-| +3 | ? | 0 |
-| +4 | ? | 0 |
-| +5 | ? | `0x13` in "MPC", `0x12` in "AbletonLive" (pad colour?) |
-| +6 | ? | `0x01` in "MPC", `0x06` in "AbletonLive" (pad colour?) |
-
-### 5.4 Knobs (p+168, 8 × 20 bytes) ✅
+### 5.4 Knobs (p+168, 8 × 20 bytes)
 
 Knob *n* (1–8) starts at `p+168 + (n−1) × 20`.
 
-| Byte | Meaning | Default seen |
-|---|---|---|
-| +0 | CC number | 70 … 77 |
-| +1 | Minimum | 0 |
-| +2 | Maximum | 127 |
-| +3 | ? (mode: absolute/relative?) | 0 |
-| +4 … +19 | Name, ASCII, zero-padded | "QLINK1"… in MPC, "Knob1"… in AbletonLive |
+| Byte | Meaning | Default seen | Status |
+|---|---|---|---|
+| +0 | CC number | 70 … 77 | ✅ |
+| +1 | Minimum | 0 | ✅ |
+| +2 | Maximum | 127 | ✅ |
+| +3 | Mode (absolute / relative) | 0 = absolute | 🔷 (values for relative unknown) |
+| +4 … +19 | Name, ASCII, zero-padded | "QLINK1"… in MPC, "Knob1"… in AbletonLive | ✅ |
 
-### 5.5 Not stored in the program
+### 5.5 Not stored in the program, or not seen changing
 
 In the live slot these produced **no byte change**:
 
-- **Bank A/B.** This is just which bank is active, not a program setting. Expected.
-- **Tap Tempo.** The tempo may only update while the arp or note repeat is running, or it may be global.
-- **Chords** on/off. It may need a chord type chosen first, or it may be stored outside the program.
-- **Pad channel.** It was probably not confirmed with the encoder press. Retest.
+- **Bank A/B.** This is just which bank is active. Expected.
+- **Tap Tempo.** The tempo lives at p+30/p+31, so tapping should change it. Retest with the arp running.
+- **Chords** on/off. The chord setup lives in p+43 – p+49; retest after picking a chord type.
+- **Pad channel.** It lives at p+17 (Global menu, SHIFT + STOP). Retest, confirming the value with the encoder press.
 
 ## 6. Writing a program
 
@@ -199,8 +204,9 @@ For each item, write down what the keyboard screen shows before and after.
 8. Chords: turn on and pick a chord type
 9. Transpose +1 (does p+21 change?)
 10. Full Level on
-11. Pad channel and keys channel in the menu, **confirmed with the encoder press**
-12. A knob's CC, min, max and mode changed in the menu, if the keyboard allows it
+11. Global menu (SHIFT + STOP): Trans, MIDI, PadCH, PadAT, Taps, Tprt, each **confirmed with the encoder press**
+12. A knob's CC, min, max and mode changed in the menu (SHIFT + PROG SELECT, turn the knob); does p+168+3 change for relative?
+12a. A pad's mode set to CC and PC (does +3 become 1/2, and in which order?), toggle on, colours
 13. Read slots 3–8 (does every slot answer? do the names match the programs on the screen?)
 14. Save a raw dump of every program for safekeeping
 
@@ -214,6 +220,8 @@ For each item, write down what the keyboard screen shows before and after.
 | Hide the Play mk3-only panels (internal sounds, joystick, velocity curve, writes, file import/export) | ✅ |
 | 37-key keyboard display | ✅ |
 | Program Inspector: decoded fields with confidence, change tracker, raw hex view, .syx dump download | ✅ |
+| Tempo, pad aftertouch, pad mode/toggle/colours, knob mode shown (meanings from hackai-mpk) | ✅ |
+| Headless test with a simulated Plus (`tests/plus-sim.test.js`) | ✅ |
 | Write programs to the Plus | ❌ not started |
 | Plus preset file import/export | ❌ not started |
 

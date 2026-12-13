@@ -1,0 +1,112 @@
+# AGENTS.md
+
+Instructions for AI coding agents (Claude Code, Codex, Cursor, …) working on this repository.
+`CLAUDE.md` imports this file, so keep shared guidance here.
+
+## What this project is
+
+A zero-dependency, browser-only Web MIDI editor for Akai keyboards, hosted on GitHub Pages:
+**https://yojuna.github.io/mpk-mini-web-midi-editor/**
+
+- Forked from [sebos69/mpk-mini-play-editor](https://github.com/sebos69/mpk-mini-play-editor), which
+  targets the **MPK mini Play mk3** (SysEx model `0x50`).
+- **This fork's goal: full support for the Akai MPK mini Plus** (SysEx model `0x54`), the keyboard
+  the owner actually has. Today the Plus is supported **read-only**; writing programs is not
+  implemented.
+- The Plus protocol is being reverse-engineered by observing the device's own SysEx replies.
+  Every finding goes into [`PROTOCOL-PLUS.md`](PROTOCOL-PLUS.md).
+
+## The device (MPK mini Plus) in one screen
+
+Full summary: [`docs/reference/mpk-mini-plus-device.md`](docs/reference/mpk-mini-plus-device.md).
+
+- 37 keys, 16 RGB pads (banks A/B), 8 endless knobs, pitch + mod wheels, joystick, arp, sequencer,
+  scales/chords, CV/Gate, DIN MIDI in/out. MCU: Artery AT32F415. USB VID `0x09E8`, PID `0x0054`.
+- Owner's unit: **firmware 1.1.3** (Akai "v1.13").
+- USB ports (Linux): `MPK mini Plus MIDI 1` = controls **and SysEx** (use this one);
+  `MPK mini Plus MIDI 2` = the DIN MIDI in/out as a computer interface. Linux lists
+  `Midi Through Port-0` first; never select it.
+- Identity: request `F0 7E 7F 06 01 F7` → reply `F0 7E 7F 06 02 47 54 00 19 00 01 01 03 00 …`.
+- Read a program: `F0 47 7F 54 66 00 01 <slot> F7` → `F0 47 7F 54 67 16 4E <2894-byte payload> F7`.
+  Slot 0 = live state (RAM), slots 1–8 = stored programs.
+- Payload = slot byte + the firmware's 331-byte program + 2562 bytes (unknown, zeros so far).
+  Our offset `p+N` = hackai-mpk's program offset `N − 1`.
+- Default map (program 1 "MPC"): keys ch 1; pads notes 36–51 on ch 10 (CC 16–31, PC 0–15);
+  knobs CC 70–77; mod wheel CC 1; transport CC 115–119; sustain CC 64.
+- Arp, Tap Tempo, Note Repeat, Full Level, Oct±, Bank A/B, Scales, Chords, Shift, Home, Prog Select
+  and the encoder send **no MIDI**; they change state inside the keyboard (visible in slot 0).
+
+## Owner's setup
+
+- Linux desktop, Google Chrome (Web MIDI + SysEx permission), MPK mini Plus over USB.
+- GitHub Pages deploys **from `main`** via `.github/workflows/deploy.yml` (publishes `web/`).
+  Pushing to any other branch does not change the live site.
+- Agents usually run in a **cloud container**: there is no USB device there. Anything involving the
+  real keyboard is done by the owner in their browser, who reports results (console output,
+  change-tracker logs, `.syx` dumps). Do not claim hardware behaviour you have not seen reported.
+- The cloud network blocks most non-GitHub hosts (akaipro.com, cdn.inmusicbrands.com, manual
+  mirrors). Public GitHub repos can be cloned read-only for research.
+
+## Repository map
+
+| Path | What |
+|---|---|
+| `web/index.html` | Single-page app. Elements with class `play-only` are hidden for the Plus, `plus-only` shown only for it |
+| `web/js/app.js` | UI controller. `detectDevice()` / `setDeviceModel()` switch between `"play"` and `"plus"`; Plus read path: `readPlusProgram()`, `applyPlusPayload()`, Program Inspector (`renderPlusInspector()`, `takePlusSnapshot()`) |
+| `web/js/midi.js` | Web MIDI manager: port auto-select, identity request, Play mk3 and Plus SysEx requests |
+| `web/js/plus-protocol.js` | **MPK mini Plus protocol**: message builders, payload parser, field table with confidence levels, diff helpers |
+| `web/js/protocol.js` | Play mk3 protocol and `.mpkminiplaymk3` file codec (original project) |
+| `web/js/factory-presets.js` | Play mk3 factory presets (base64) |
+| `web/css/app.css` | Styles; Plus mode rules are at the end (`body.device-plus …`) |
+| `PROTOCOL-PLUS.md` | **Source of truth for the Plus protocol**: byte map, confidence, evidence, test plan, reference dumps |
+| `PROTOCOL.md` | Play mk3 protocol (original project) |
+| `docs/reference/` | External sources index, device summary, notes on hackai-mpk firmware analysis. Local-only PDFs in `docs/reference/manuals/` (git-ignored) |
+| `tests/plus-sim.test.js` | Headless test: fake Web MIDI replaying real dumps from `tests/fixtures/plus-dumps.json` |
+| `quickstart.txt`, `akai.txt` | Leftovers from the original project (Play mk3 editor guide text, a stub) |
+
+## Commands
+
+```bash
+# Serve locally (Web MIDI works on localhost)
+python3 -m http.server 8000 --directory web
+```
+
+```bash
+# Test Plus mode against the simulated keyboard (needs Playwright + Chromium)
+node tests/plus-sim.test.js
+```
+
+```bash
+# Syntax check
+node --check web/js/app.js && node --check web/js/midi.js && node --check web/js/plus-protocol.js
+```
+
+No build step, no npm dependencies. Keep it that way: plain ES modules, no frameworks, no CDN.
+
+## Ground rules
+
+1. **Never write to the MPK mini Plus** (no `0x64` or any other non-read SysEx) unless the owner
+   explicitly asks for a write test in the current conversation. The only messages the Plus code
+   may send are the identity request and `0x66` reads. `tests/plus-sim.test.js` enforces this.
+   Before any first write test: save `.syx` dumps of every program, and test on slot 0 (live) first.
+2. **Record every finding in `PROTOCOL-PLUS.md`**: offset, values seen, meaning, confidence
+   (✅ verified on our device · 🔷 from hackai-mpk firmware analysis · 🟡 likely · ❓ unknown) and the
+   evidence (which test, which values). Keep `web/js/plus-protocol.js` (`PLUS_HEADER_FIELDS`,
+   pad/knob parsing) in sync with it. Add new raw dumps to the appendix and to `tests/fixtures/`.
+3. **Change one thing at a time** when decoding: snapshot slot 0, change one setting on the
+   keyboard, snapshot again, note what the keyboard's screen shows. The Program Inspector's change
+   tracker does this in the app.
+4. **Don't break the Play mk3 mode.** Plus-specific behaviour is gated on `this.deviceModel === "plus"`.
+5. **Don't reverse-engineer Akai's Program Editor software** (its licence forbids it), and don't commit
+   Akai's copyrighted manuals or scripts. Link to them from `docs/reference/README.md` instead.
+6. **Don't copy code from GPL projects** (hackai-mpk, Universal Controller Script) into this MIT repo.
+   Facts are fine, with attribution; write our own code and our own wording.
+7. Deploying = merging into `main`. Only do that, or open a pull request, when the owner asks.
+
+## Open work (see PROTOCOL-PLUS.md §7 for the full list)
+
+- Decode the arp block (p+23 – p+28, p+32 – p+35), joystick (p+36 – p+42), scale/chord
+  (p+43 – p+49), CV (p+50 – p+55), pad mode / knob mode values, and the 2562 bytes after the program.
+- Confirm slots 3–8 answer and match program names on the keyboard.
+- Read the User Guide v1.2 for official parameter lists (blocked in the cloud; see `docs/reference/`).
+- Later: write support (after reading is fully mapped and dumps are backed up), Plus preset files.

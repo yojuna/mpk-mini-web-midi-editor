@@ -11,7 +11,7 @@
 > - adds a **Program Inspector** with a change tracker for decoding the remaining settings.
 >
 > **Nothing is written to a Plus yet.** The write protocol hasn't been tested.
-> Everything found so far, including raw reference dumps, is in [**`PROTOCOL-PLUS.md`**](PROTOCOL-PLUS.md).
+> Everything found so far, including raw reference dumps, is in [**`PROTOCOL-PLUS.md`**](PROTOCOL-PLUS.md); external manuals and community research are indexed in [`docs/reference/`](docs/reference/README.md).
 >
 > The rest of this README describes the original Play mk3 editor by sebos69.
 

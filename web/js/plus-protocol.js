@@ -58,6 +58,7 @@ export function extractPlusPayload(data) {
 // ---------- Payload layout ----------
 // p+N = offset into payload. Payload byte 0 is the slot.
 
+// The payload is: slot byte + the firmware's 331-byte program (p+1 … p+331) + 2562 more bytes.
 export const PLUS_OFFSETS = {
   SLOT: 0,
   NAME: 1, NAME_LEN: 16,
@@ -66,49 +67,52 @@ export const PLUS_OFFSETS = {
   TAIL: 328,
 };
 
-// Confidence: "verified" (proven by a controlled change on the device),
+// Confidence: "verified" (proven by a controlled change on our device),
+//             "firmware" (meaning documented by the hackai-mpk firmware analysis, not yet tested by us),
 //             "likely" (consistent with the dumps, not yet proven), "unknown".
 // Each field: offset, label, confidence, optional decode(raw) -> display string.
 export const PLUS_HEADER_FIELDS = [
-  { off: 17, label: "Pad MIDI channel", conf: "likely", decode: v => `Ch ${v + 1}` },
-  { off: 18, label: "Unknown (differs between programs: 2 / 1)", conf: "unknown" },
-  { off: 19, label: "Keys MIDI channel", conf: "likely", decode: v => `Ch ${v + 1}` },
+  // Field meanings marked "firmware" come from the hackai-mpk firmware analysis
+  // (program offset = p+N minus 1), see docs/reference/hackai-mpk-notes.md.
+  { off: 17, label: "Pad MIDI channel (Global menu PadCH)", conf: "verified", decode: v => `Ch ${v + 1}` },
+  { off: 18, label: "Pad aftertouch (Global menu PadAT)", conf: "firmware", decode: v => ["Off", "Channel", "Poly"][v] ?? `? ${v}` },
+  { off: 19, label: "Keys MIDI channel (Global menu MIDI)", conf: "firmware", decode: v => `Ch ${v + 1}` },
   { off: 20, label: "Keyboard octave (4 = centre)", conf: "verified", decode: v => signed(v - 4) },
-  { off: 21, label: "Transpose (12 = centre)", conf: "likely", decode: v => signed(v - 12) },
-  { off: 22, label: "Unknown (0 / 1 between programs)", conf: "unknown" },
+  { off: 21, label: "Transpose (12 = 0, range 0–24)", conf: "firmware", decode: v => signed(v - 12) },
+  { off: 22, label: "Transport button mode (Global menu Tprt)", conf: "firmware", decode: v => (v ? "On" : "Off") },
   { off: 23, label: "Arpeggiator on/off", conf: "verified", decode: onOff },
-  { off: 24, label: "Unknown (arp mode?)", conf: "unknown" },
+  { off: 24, label: "Arp block (mode?)", conf: "unknown" },
   { off: 25, label: "Arp time division", conf: "verified", decode: v => `${v} (${PLUS_TIME_DIVISIONS[v] ?? "?"}?)` },
-  { off: 26, label: "Unknown", conf: "unknown" },
-  { off: 27, label: "Unknown toggle (latch?)", conf: "unknown" },
-  { off: 28, label: "Unknown", conf: "unknown" },
-  { off: 29, label: "Unknown (arp octave?)", conf: "unknown" },
-  { off: 30, label: "Tempo high byte?", conf: "unknown" },
-  { off: 31, label: "Tempo low byte? (0x78 = 120)", conf: "likely" },
-  { off: 32, label: "Unknown", conf: "unknown" },
-  { off: 33, label: "Swing % ? (0x32 = 50)", conf: "likely", decode: v => `${v}%?` },
-  { off: 34, label: "Unknown", conf: "unknown" },
+  { off: 26, label: "Arp block (?)", conf: "unknown" },
+  { off: 27, label: "Arp block (latch?)", conf: "unknown" },
+  { off: 28, label: "Arp block (octaves?)", conf: "unknown" },
+  { off: 29, label: "Tap tempo taps, 2–4 (Global menu Taps)", conf: "firmware" },
+  { off: 30, label: "Tempo BPM, high 7 bits", conf: "firmware" },
+  { off: 31, label: "Tempo BPM, low 7 bits", conf: "firmware", decode: (v, b) => `${(b[30] << 7) | v} BPM` },
+  { off: 32, label: "Arp/timing block (?)", conf: "unknown" },
+  { off: 33, label: "Arp/timing block (swing %?)", conf: "likely", decode: v => `${v}%?` },
+  { off: 34, label: "Arp/timing block (?)", conf: "unknown" },
   { off: 35, label: "Note Repeat on/off", conf: "verified", decode: onOff },
-  { off: 36, label: "Unknown", conf: "unknown" },
-  { off: 37, label: "Unknown", conf: "unknown" },
-  { off: 38, label: "Unknown", conf: "unknown" },
-  { off: 39, label: "Unknown", conf: "unknown" },
-  { off: 40, label: "Unknown", conf: "unknown" },
-  { off: 41, label: "Unknown", conf: "unknown" },
-  { off: 42, label: "Unknown", conf: "unknown" },
+  { off: 36, label: "Joystick setup [0]", conf: "unknown" },
+  { off: 37, label: "Joystick setup [1]", conf: "unknown" },
+  { off: 38, label: "Joystick setup [2]", conf: "unknown" },
+  { off: 39, label: "Joystick setup [3]", conf: "unknown" },
+  { off: 40, label: "Joystick setup [4]", conf: "unknown" },
+  { off: 41, label: "Joystick setup [5]", conf: "unknown" },
+  { off: 42, label: "Joystick setup [6]", conf: "unknown" },
   { off: 43, label: "Scales on/off", conf: "verified", decode: onOff },
-  { off: 44, label: "Unknown (scale type?)", conf: "unknown" },
-  { off: 45, label: "Unknown (scale root?)", conf: "unknown" },
-  { off: 46, label: "Unknown", conf: "unknown" },
-  { off: 47, label: "Unknown toggle", conf: "unknown" },
-  { off: 48, label: "Unknown", conf: "unknown" },
-  { off: 49, label: "Unknown", conf: "unknown" },
-  { off: 50, label: "Unknown", conf: "unknown" },
-  { off: 51, label: "Unknown", conf: "unknown" },
-  { off: 52, label: "Unknown", conf: "unknown" },
-  { off: 53, label: "Unknown", conf: "unknown" },
-  { off: 54, label: "Unknown", conf: "unknown" },
-  { off: 55, label: "Unknown", conf: "unknown" },
+  { off: 44, label: "Scale/chord setup [1]", conf: "unknown" },
+  { off: 45, label: "Scale/chord setup [2]", conf: "unknown" },
+  { off: 46, label: "Scale/chord setup [3]", conf: "unknown" },
+  { off: 47, label: "Scale/chord setup [4]", conf: "unknown" },
+  { off: 48, label: "Scale/chord setup [5]", conf: "unknown" },
+  { off: 49, label: "Scale/chord setup [6]", conf: "unknown" },
+  { off: 50, label: "CV setup [0]", conf: "unknown" },
+  { off: 51, label: "CV setup [1]", conf: "unknown" },
+  { off: 52, label: "CV setup [2]", conf: "unknown" },
+  { off: 53, label: "CV setup [3]", conf: "unknown" },
+  { off: 54, label: "CV setup [4]", conf: "unknown" },
+  { off: 55, label: "CV setup [5]", conf: "unknown" },
 ];
 
 // Assumed to match the MPK mini Play mk3 list; to be confirmed against the Plus screen.
@@ -137,7 +141,10 @@ export function parsePlusProgram(payload) {
     const p = O.PADS_BASE + i * O.PAD_STRIDE;
     pads.push({
       note: b[p], cc: b[p + 1], program: b[p + 2],
-      unknown: [b[p + 3], b[p + 4], b[p + 5], b[p + 6]],
+      mode: b[p + 3],        // Note / PC / CC (pad edit menu PMode)
+      toggle: b[p + 4],      // Off / On (Toggl)
+      onColour: b[p + 5],    // colour when hit, palette 0–32 (On C)
+      offColour: b[p + 6],   // colour at rest, palette 0–32 (Off C)
     });
   }
 
@@ -145,7 +152,7 @@ export function parsePlusProgram(payload) {
   for (let i = 0; i < O.KNOB_COUNT; i++) {
     const k = O.KNOBS_BASE + i * O.KNOB_STRIDE;
     knobs.push({
-      cc: b[k], min: b[k + 1], max: b[k + 2], unknown: b[k + 3],
+      cc: b[k], min: b[k + 1], max: b[k + 2], mode: b[k + 3], // mode 0 = absolute (relative values unknown)
       name: readAscii(b, k + 4, O.KNOB_NAME_LEN),
     });
   }
@@ -163,6 +170,8 @@ export function parsePlusProgram(payload) {
     scalesOn: b[43],
     pads,
     knobs,
+    tempo: (b[30] << 7) | b[31],
+    padAftertouch: b[18],
     tail: Array.from(b.slice(O.TAIL, O.TAIL + 4)),
     tailNonZero: b.slice(O.TAIL + 4).some(x => x !== 0),
     raw: b,
@@ -188,15 +197,15 @@ export function describePlusOffset(off) {
   if (hf) return hf.label;
   if (off >= O.PADS_BASE && off < O.KNOBS_BASE) {
     const rel = off - O.PADS_BASE;
-    const field = ["note", "cc", "program change", "unknown A", "unknown B", "unknown C", "unknown D"][rel % O.PAD_STRIDE];
+    const field = ["note", "cc", "program change", "mode", "toggle", "on colour", "off colour"][rel % O.PAD_STRIDE];
     return `pad ${Math.floor(rel / O.PAD_STRIDE) + 1} ${field}`;
   }
   if (off >= O.KNOBS_BASE && off < O.TAIL) {
     const rel = off - O.KNOBS_BASE;
     const r = rel % O.KNOB_STRIDE;
-    const field = r === 0 ? "cc" : r === 1 ? "min" : r === 2 ? "max" : r === 3 ? "unknown" : `name[${r - 4}]`;
+    const field = r === 0 ? "cc" : r === 1 ? "min" : r === 2 ? "max" : r === 3 ? "mode" : `name[${r - 4}]`;
     return `knob ${Math.floor(rel / O.KNOB_STRIDE) + 1} ${field}`;
   }
-  if (off >= O.TAIL && off < O.TAIL + 4) return `tail[${off - O.TAIL}] (unknown)`;
-  return "tail region (sequencer/chords?)";
+  if (off >= O.TAIL && off < O.TAIL + 4) return `program tail[${off - O.TAIL}] (unknown)`;
+  return "after the 331-byte program (sequencer?)";
 }

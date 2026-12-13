@@ -1040,7 +1040,7 @@ class AppController {
     });
 
     // Arp fields not decoded for the Plus yet are dimmed and locked
-    ["arpTempo", "arpSwing", "arpOctave", "arpMode", "arpClock"].forEach(id => {
+    ["arpSwing", "arpOctave", "arpMode", "arpClock"].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
       el.disabled = isPlus;
@@ -1101,6 +1101,8 @@ class AppController {
     st.transpose = prog.transpose;
     st.arp.on = prog.arpOn ? 1 : 0;
     if (prog.arpTimeDiv < PLUS_TIME_DIVISIONS.length) st.arp.timeDiv = prog.arpTimeDiv;
+    st.arp.tempo = prog.tempo;
+    if (prog.padAftertouch <= 2) st.aftertouch = prog.padAftertouch;
 
     this.updateUIFromState();
     this.renderPlusInspector();
@@ -1118,25 +1120,26 @@ class AppController {
     html += `<table><thead><tr><th>Offset</th><th>Raw</th><th>Meaning</th><th>Value</th><th></th></tr></thead><tbody>`;
     for (const f of PLUS_HEADER_FIELDS) {
       const v = b[f.off];
-      html += `<tr><td class="mono">p+${f.off}</td><td class="mono">${v} (0x${hex(v)})</td><td>${esc(f.label)}</td><td>${f.decode ? esc(f.decode(v)) : ""}</td><td>${badge(f.conf)}</td></tr>`;
+      html += `<tr><td class="mono">p+${f.off}</td><td class="mono">${v} (0x${hex(v)})</td><td>${esc(f.label)}</td><td>${f.decode ? esc(f.decode(v, b)) : ""}</td><td>${badge(f.conf)}</td></tr>`;
     }
     html += `</tbody></table>`;
 
-    html += `<h4>Pads <span class="conf-badge conf-verified">verified</span> (last 4 bytes per pad unknown)</h4>`;
-    html += `<table><thead><tr><th>Pad</th><th>Note</th><th>CC</th><th>PC</th><th>Unknown</th></tr></thead><tbody>`;
+    html += `<h4>Pads <span class="conf-badge conf-verified">verified</span> note/CC/PC · <span class="conf-badge conf-firmware">firmware</span> mode/toggle/colours</h4>`;
+    html += `<table><thead><tr><th>Pad</th><th>Note</th><th>CC</th><th>PC</th><th>Mode</th><th>Toggle</th><th>On colour</th><th>Off colour</th></tr></thead><tbody>`;
     prog.pads.forEach((p, i) => {
-      html += `<tr><td>${i + 1}${i < 8 ? " (A)" : " (B)"}</td><td class="mono">${p.note} ${midiNoteToName(p.note)}</td><td class="mono">${p.cc}</td><td class="mono">${p.program}</td><td class="mono">${p.unknown.map(hex).join(" ")}</td></tr>`;
+      const mode = ["Note", "PC", "CC"][p.mode] ?? `? ${p.mode}`;
+      html += `<tr><td>${i + 1}${i < 8 ? " (A)" : " (B)"}</td><td class="mono">${p.note} ${midiNoteToName(p.note)}</td><td class="mono">${p.cc}</td><td class="mono">${p.program}</td><td>${mode}?</td><td>${p.toggle ? "On" : "Off"}</td><td class="mono">${p.onColour}</td><td class="mono">${p.offColour}</td></tr>`;
     });
     html += `</tbody></table>`;
 
     html += `<h4>Knobs <span class="conf-badge conf-verified">verified</span></h4>`;
-    html += `<table><thead><tr><th>Knob</th><th>Name</th><th>CC</th><th>Min</th><th>Max</th><th>Unknown</th></tr></thead><tbody>`;
+    html += `<table><thead><tr><th>Knob</th><th>Name</th><th>CC</th><th>Min</th><th>Max</th><th>Mode</th></tr></thead><tbody>`;
     prog.knobs.forEach((k, i) => {
-      html += `<tr><td>K${i + 1}</td><td>${esc(k.name)}</td><td class="mono">${k.cc}</td><td class="mono">${k.min}</td><td class="mono">${k.max}</td><td class="mono">${hex(k.unknown)}</td></tr>`;
+      html += `<tr><td>K${i + 1}</td><td>${esc(k.name)}</td><td class="mono">${k.cc}</td><td class="mono">${k.min}</td><td class="mono">${k.max}</td><td class="mono">${k.mode === 0 ? "Absolute" : k.mode}</td></tr>`;
     });
     html += `</tbody></table>`;
-    html += `<p class="plus-note">Tail bytes p+${PLUS_OFFSETS.TAIL}–${PLUS_OFFSETS.TAIL + 3}: <code>${prog.tail.map(hex).join(" ")}</code>. ` +
-      `Rest of payload ${prog.tailNonZero ? "<strong>contains non-zero data</strong> (new! please save a dump)" : "is all zeros"}.</p>`;
+    html += `<p class="plus-note">Program tail p+${PLUS_OFFSETS.TAIL}–${PLUS_OFFSETS.TAIL + 3}: <code>${prog.tail.map(hex).join(" ")}</code>. ` +
+      `Bytes after the 331-byte program (p+332 onwards) ${prog.tailNonZero ? "<strong>contain non-zero data</strong> (new! please save a dump)" : "are all zeros"}.</p>`;
     this.plusFields.innerHTML = html;
 
     // Hex view of the interesting region, highlighting bytes changed by the last snapshot

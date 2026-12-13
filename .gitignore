@@ -13,3 +13,6 @@ Thumbs.db
 *.swp
 *~
 
+
+# Copyrighted manuals: keep local only (see docs/reference/manuals/README.md)
+docs/reference/manuals/*.pdf
