@@ -56,9 +56,15 @@ export class MidiManager {
     const inputs = this.getInputs();
     const outputs = this.getOutputs();
 
-    // Look for Akai MPK mini Play
-    const playInput = inputs.find(i => i.name && i.name.toLowerCase().includes("mpk mini play")) || inputs[0] || null;
-    const playOutput = outputs.find(o => o.name && o.name.toLowerCase().includes("mpk mini play")) || outputs[0] || null;
+    // Prefer an Akai MPK mini (Play or Plus), its first port ("MIDI 1"), and never a
+    // virtual "Through" port, which Linux/ALSA lists first.
+    const pick = (ports) => {
+      const real = ports.filter(p => p.name && !/through/i.test(p.name));
+      const mpk = real.filter(p => /mpk\s*mini/i.test(p.name));
+      return mpk.find(p => /midi\s*1\b/i.test(p.name)) || mpk[0] || real[0] || ports[0] || null;
+    };
+    const playInput = pick(inputs);
+    const playOutput = pick(outputs);
 
     this.selectInput(playInput ? playInput.id : null);
     this.selectOutput(playOutput ? playOutput.id : null);
