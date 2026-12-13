@@ -81,15 +81,15 @@ export const PLUS_HEADER_FIELDS = [
   { off: 21, label: "Transpose (12 = 0, range 0–24)", conf: "firmware", decode: v => signed(v - 12) },
   { off: 22, label: "Transport button mode (Global menu Tprt)", conf: "firmware", decode: v => (v ? "On" : "Off") },
   { off: 23, label: "Arpeggiator on/off", conf: "verified", decode: onOff },
-  { off: 24, label: "Arp mode (Order = 4, Rand = 5 verified)", conf: "likely", decode: v => PLUS_ARP_MODES[v] ?? `? ${v}` },
-  { off: 25, label: "Arp time division", conf: "verified", decode: v => `${v} (${PLUS_TIME_DIVISIONS[v] ?? "?"}?)` },
-  { off: 26, label: "Arp clock source", conf: "likely", decode: v => PLUS_ARP_CLOCKS[v] ?? `? ${v}` },
-  { off: 27, label: "Arp latch", conf: "likely", decode: onOff },
+  { off: 24, label: "Arp mode", conf: "verified", decode: v => PLUS_ARP_MODES[v] ?? `? ${v}` },
+  { off: 25, label: "Arp time division (shared with the sequencer)", conf: "verified", decode: v => PLUS_TIME_DIVISIONS[v] ?? `? ${v}` },
+  { off: 26, label: "Arp clock source", conf: "verified", decode: v => PLUS_ARP_CLOCKS[v] ?? `? ${v}` },
+  { off: 27, label: "Arp latch", conf: "verified", decode: onOff },
   { off: 28, label: "Arp swing (stored as % − 50)", conf: "verified", decode: v => `${50 + v}%` },
   { off: 29, label: "Tap tempo taps, 2–4 (Global menu Taps)", conf: "firmware" },
   { off: 30, label: "Tempo BPM, high 7 bits", conf: "firmware" },
   { off: 31, label: "Tempo BPM, low 7 bits", conf: "firmware", decode: (v, b) => `${(b[30] << 7) | v} BPM` },
-  { off: 32, label: "Arp octave range (0 = 1 octave)", conf: "likely", decode: v => `${v + 1} oct` },
+  { off: 32, label: "Arp octave range (0 = 1 octave)", conf: "verified", decode: v => `${v + 1} oct` },
   { off: 33, label: "Arp gate % (10–99)?", conf: "likely", decode: v => `${v}%?` },
   { off: 34, label: "Note Repeat time division?", conf: "unknown", decode: v => `${v} (${PLUS_TIME_DIVISIONS[v] ?? "?"}?)` },
   { off: 35, label: "Note Repeat on/off", conf: "verified", decode: onOff },
@@ -115,7 +115,8 @@ export const PLUS_HEADER_FIELDS = [
   { off: 55, label: "CV setup [5]", conf: "unknown" },
 ];
 
-// Value lists from the User Guide v1.2 (key shortcut order, p. 17). Index = stored value (to confirm).
+// Value lists from the User Guide v1.2 (key shortcut order, p. 17). Index = stored value, verified on
+// the device for every mode, clock 2, and divisions 0/1/4/7 (see PROTOCOL-PLUS.md).
 export const PLUS_TIME_DIVISIONS = ["1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T"];
 export const PLUS_ARP_MODES = ["Up", "Down", "Excl", "Incl", "Order", "Rand"];
 export const PLUS_ARP_CLOCKS = ["Internal", "External", "CV Trig"];
@@ -168,6 +169,11 @@ export function parsePlusProgram(payload) {
     transpose: b[21] - 12,
     arpOn: b[23],
     arpTimeDiv: b[25],
+    arpMode: b[24],
+    arpClock: b[26],
+    arpLatch: b[27],
+    arpSwing: b[28],      // percent - 50
+    arpOctave: b[32],     // 0-3 = 1-4 octaves
     noteRepeat: b[35],
     scalesOn: b[43],
     pads,

@@ -92,6 +92,10 @@ function check(name, actual, expected) {
     check("Octave (p+20 = 5)", await page.textContent("#octValDisplay"), "1");
     check("Tempo (p+30/31)", await page.inputValue("#arpTempo"), "120");
     check("Pad aftertouch Poly (p+18)", await page.inputValue("#aftertouchSelect"), "2");
+    check("Arp fields (mode/swing/octave/clock/div)",
+      await page.evaluate(() => ["arpMode", "arpSwing", "arpOctave", "arpClock", "arpTimeDiv"].map(id => document.getElementById(id).value)),
+      ["0", "0", "0", "0", "2"]);
+    check("CV Trig clock option for the Plus", await page.$$eval("#arpClock option", o => o.map(x => x.value)), ["0", "1", "2"]);
 
     // Change tracker
     await page.click("#plusSnapBtn");

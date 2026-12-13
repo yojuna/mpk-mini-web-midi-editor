@@ -1042,13 +1042,16 @@ class AppController {
       btn.textContent = isPlus ? (slot === 0 ? "Live" : String(slot)) : String(slot + 1);
     });
 
-    // Arp fields not decoded for the Plus yet are dimmed and locked
-    ["arpSwing", "arpOctave", "arpMode", "arpClock"].forEach(id => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.disabled = isPlus;
-      el.closest(".field-group")?.classList.toggle("plus-unknown-field", isPlus);
-    });
+    // The Plus has a third arp clock source, CV Trig (stored as 2)
+    const cvTrig = this.arpClock.querySelector('option[value="2"]');
+    if (isPlus && !cvTrig) {
+      const opt = document.createElement("option");
+      opt.value = "2";
+      opt.textContent = "CV Trig (Clock In)";
+      this.arpClock.appendChild(opt);
+    } else if (!isPlus && cvTrig) {
+      cvTrig.remove();
+    }
 
     if (isPlus) this.liveRamEnabled = false;
     // Plus tempo range is 30–240 BPM (User Guide v1.2), Play mk3 is 60–240
@@ -1107,6 +1110,11 @@ class AppController {
     st.arp.on = prog.arpOn ? 1 : 0;
     if (prog.arpTimeDiv < PLUS_TIME_DIVISIONS.length) st.arp.timeDiv = prog.arpTimeDiv;
     st.arp.tempo = prog.tempo;
+    st.arp.mode = prog.arpMode;
+    st.arp.clock = prog.arpClock;
+    st.arp.latch = prog.arpLatch;
+    st.arp.swing = prog.arpSwing;
+    st.arp.octave = prog.arpOctave;
     if (prog.padAftertouch <= 2) st.aftertouch = prog.padAftertouch;
 
     this.updateUIFromState();

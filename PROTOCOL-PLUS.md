@@ -119,14 +119,14 @@ Values in the "Seen" column are from slots 0 / 1 / 2. "fw" = hackai-mpk program 
 | p+21 | 0x14 | 12 | Transpose 0–24, 12 = 0. Global `Trans` | 🔷 | |
 | p+22 | 0x15 | 0 / 0 / 1 | `Tprt` Off/On (transport button behaviour). Global menu | 🔷 | |
 | p+23 | 0x16 | 0 | **Arp on/off** | ✅ | Arp on: 0 → 1 |
-| p+24 | 0x17 | 0 | **Arp mode**: 0 Up, 1 Down, 2 Excl, 3 Incl, 4 Order, 5 Rand | ✅ 4, 5 · 🟡 0–3 | Round 2b: Arp + C4 → 4 (Order), Arp + C#4 → 5 (Rand). 0–3 assumed from the key order |
-| p+25 | 0x18 | 2 | **Arp time division**: 0 1/4, 1 1/4T, 2 1/8, 3 1/8T, 4 1/16, 5 1/16T, 6 1/32, 7 1/32T | ✅ 0 · 🟡 1–7 | Arp + lowest key (1/4) → 0. Rest from the guide's order; earlier 2 → 4 fits 1/8 → 1/16 |
-| p+26 | 0x19 | 0 | **Arp clock**: 0 Internal, 1 External, 2 CV Trig? | 🟡 | Round 2: 0 → 1 (C#5 "Sync" cycles the clock) |
-| p+27 | 0x1A | 1 / 0 / 0 | **Arp latch** Off/On | 🟡 | Round 2: 0 → 1 → 0 (D4 toggles latch) |
+| p+24 | 0x17 | 0 | **Arp mode**: 0 Up, 1 Down, 2 Excl, 3 Incl, 4 Order, 5 Rand | ✅ | Round 2c: Arp + G#3 … C#4 → 0, 1, 2, 3 (and 4, 5 in round 2b) |
+| p+25 | 0x18 | 2 | **Arp time division**: 0 1/4, 1 1/4T, 2 1/8, 3 1/8T, 4 1/16, 5 1/16T, 6 1/32, 7 1/32T | ✅ 0, 1, 2, 4, 7 · 🟡 3, 5, 6 | Round 2c: 1/4 → 0, 1/4T → 1, 1/16 → 4, 1/32T → 7; 2 is the default 1/8 |
+| p+26 | 0x19 | 0 | **Arp clock**: 0 Internal, 1 External, 2 CV Trig | ✅ | Round 2c: Sync key 1 → 2, screen "BPM: TRIG" |
+| p+27 | 0x1A | 1 / 0 / 0 | **Arp latch** Off/On | ✅ | Round 2c: Latch key 0 → 1 |
 | p+28 | 0x1B | 0 | **Arp swing, stored as % − 50**: 0, 5, 7, 9, 11, 14 = 50, 55, 57, 59, 61, 64 % | ✅ | Round 2b: Arp + G4 … B4 → 0, 5, 7, 9, 11; round 2: C5 → 14 |
 | p+29 | 0x1C | 3 | Tap tempo taps 2–4. Global `Taps` | 🔷 | |
 | p+30, p+31 | 0x1D–0x1E | `00 78` | **Tempo, 14 bits: (p+30 << 7) \| p+31** = 120 BPM | 🔷 | Tap Tempo changed **nothing** in our test: retest with the arp running |
-| p+32 | 0x1F | 0 | **Arp octave range**, 0–3 = 1–4 octaves | 🟡 | Round 2: 0 → 2 → 3 (D#4…F#4 set 1–4 octaves) |
+| p+32 | 0x1F | 0 | **Arp octave range**, 0–3 = 1–4 octaves | ✅ | Round 2c: Oct 1 → 0, Oct 4 → 3 |
 | p+33 | 0x20 | 50 | Arp gate % (10–99)? Not swing: swing is p+28 | 🟡 | 50 in every dump |
 | p+34 | 0x21 | 4 | Note Repeat time division? (4 = 1/16) | ❓ | |
 | p+35 | 0x22 | 0 | **Note Repeat on/off** | ✅ | Note Repeat on: 0 → 1 |
@@ -222,6 +222,12 @@ the reason: the keys had been named from the old on-screen labels. The lowest ph
 Akai's C3 (note 48 at the centre octave) and carries the printed "1/4" label on the keyboard.
 Also ✅ p+25 = 0 is 1/4.
 
+*Third pass, round 2c (2026-12-13), labelled, octave centred:* div 1/4T p+25 0 → 1, 1/16 1 → 4,
+1/32T 4 → 7; mode Up p+24 5 → 0, Down 0 → 1, Excl 1 → 2, Incl 2 → 3; Latch p+27 0 → 1;
+Oct 1 p+32 3 → 0, Oct 4 0 → 3; Sync p+26 1 → 2 (screen "PGM1: MPC BPM: TRIG"). ✅ The whole arp
+shortcut block is now verified: mode, clock (incl. 2 = CV Trig), latch, swing, octave range, and
+divisions 0/1/4/7. The editor now shows these arp fields for the Plus (read-only).
+
 Test protocol from now on: name shortcut keys by the **labels printed on the keyboard** (or Akai's
 names, lowest key = C3). Centring the octave (Oct− + Oct+ together, p+20 = 4) is still good practice
 so that the notes in the event stream match the key names.
@@ -231,11 +237,11 @@ so that the notes in the event stream match the key names.
 
 | Keys | Expect to find |
 |---|---|
-| C3, C#3, D3 … G3 | every time division (p+25: is C3 = 0 … G3 = 7?) |
-| G#3, A3, A#3, B3, C4, C#4 | arp mode Up, Down, Excl, Incl, Order, Rand (p+24?) |
+| C3, C#3, D3 … G3 | every time division (p+25 ✅; 1/8T, 1/16T, 1/32 not yet seen) |
+| G#3, A3, A#3, B3, C4, C#4 | arp mode Up … Rand (p+24 ✅) |
 | D4 (twice) | latch on, then off |
 | D#4, E4, F4, F#4 | arp octave 1–4 |
-| G4, G#4, A4, A#4, B4, C5 | swing 50, 55, 57, 59, 61, 64 % (p+33?) |
+| G4, G#4, A4, A#4, B4, C5 | swing 50, 55, 57, 59, 61, 64 % (p+28 ✅) |
 | C#5 (several times) | clock Internal / External / CV Trig |
 
 **B. Arp config menu** (Shift + Arp): Gate 10–99 %, BPM 30–240 (does p+30/p+31 change?).
