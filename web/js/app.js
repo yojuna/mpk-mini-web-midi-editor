@@ -209,6 +209,7 @@ class AppController {
     this.plusClearLogBtn = document.getElementById("plusClearLogBtn");
     this.plusSnapLog = document.getElementById("plusSnapLog");
     this.plusWatchBtn = document.getElementById("plusWatchBtn");
+    this.plusSaveLogBtn = document.getElementById("plusSaveLogBtn");
     this.plusWatchStatus = document.getElementById("plusWatchStatus");
     this.plusStepSelect = document.getElementById("plusStepSelect");
     this.plusStepNextBtn = document.getElementById("plusStepNextBtn");
@@ -1282,6 +1283,17 @@ class AppController {
     this.plusSnapLabel.value = "";
   }
 
+  savePlusLog() {
+    if (!this.plus.log.length) { alert("The log is empty."); return; }
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([this.plus.log.join("\n") + "\n"], { type: "text/plain" }));
+    a.download = `mpk-mini-plus_log_${stamp}.txt`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    this.log(`Saved change-tracker log ${a.download}.`, "success");
+  }
+
   async copyPlusLog() {
     const text = this.plus.log.join("\n");
     try {
@@ -1397,6 +1409,7 @@ class AppController {
       if (this.plus.watching) this.addPlusNote(); else this.takePlusSnapshot();
     });
     this.plusWatchBtn?.addEventListener("click", () => this.togglePlusWatch());
+    this.plusSaveLogBtn?.addEventListener("click", () => this.savePlusLog());
     const stepChanged = () => {
       if (this.plus.watching && this.plusStepSelect.selectedIndex > 0) {
         this.plusLogLine(`${this.plusTime()} STEP: ${this.plusStepSelect.value}`);

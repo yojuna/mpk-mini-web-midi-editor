@@ -240,6 +240,15 @@ export function describePlusChange(off, prev, next) {
 // does not have to type labels. Keep in sync with PROTOCOL-PLUS.md round-2 plan.
 export const PLUS_WATCH_STEPS = [
   "free play (no step)",
+  "Seq: note length (hold key + >>)",
+  "Seq: LEN",
+  "Seq: TRANS",
+  "Seq: CHAN",
+  "Seq: PAD Live/Step",
+  "Drum: voice 1 on step 1",
+  "Drum: voice 1 on step 2",
+  "Drum: voice 2 on step 1",
+  "Drum: clear (Shift + Tap Tempo)",
   "Check: arp config BPM",
   "Check: Tap Tempo",
   "Check: Chords button on/off",

@@ -121,6 +121,8 @@ function check(name, actual, expected) {
     await page.press("#plusSnapLabel", "Enter");
     await page.click("#plusWatchBtn");
     const wlog = await page.inputValue("#plusSnapLog");
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#plusSaveLogBtn")]);
+    check("Save log downloads a .txt", /^mpk-mini-plus_log_.*\.txt$/.test(dl.suggestedFilename()), true);
     check("Auto-watch logs p+33 change, note, stop", [/\[Arp config: Gate\] p\+33 .*50 -> 60/.test(wlog), wlog.includes("STEP: Arp config: BPM"), /\[Arp config: BPM\] p\+25 .*2 -> 4 \(1\/8 → 1\/16\)/.test(wlog), wlog.includes("NOTE: gate 60"), wlog.includes("auto-watch stopped")], [true, true, true, true, true]);
 
     // Another slot
