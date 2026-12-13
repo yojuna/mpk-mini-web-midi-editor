@@ -38,7 +38,7 @@ Linux also lists `Midi Through Port-0` first. The editor skips it. [ours] [daw]
 | Knobs 1–8 | CC 70–77, absolute, channel 1, 0–127 | [ours] [akai] |
 | Pitch wheel | pitch bend, channel 1 | [akai] |
 | Mod wheel | CC 1 | [akai] |
-| Joystick | modes Pitchbend / Single CC / Dual CC; default not documented (one DAW script expects CC 2/3/12/13) | [akai] [daw] |
+| Joystick | modes Pitch / 1CC / 2CC (p+50, p+53). Program 1 "MPC": X = 2CC on CC 12 (both directions 0 → 127 from the centre), Y = 2CC on CC 2 (seen as 1CC: CC 2, centre 64). See PROTOCOL-PLUS.md 5.2 | [akai] [ours] |
 | Transport | << CC 115, >> 116, Stop 117, Play 118, Rec 119 (127 press, 0 release) | [akai] [daw] |
 | Sustain jack | CC 64 | [akai] |
 | Arp, Tap Tempo, Note Repeat, Full Level, Oct±, Bank A/B, Scales, Chords, Shift, Home, Prog Select, encoder | **no MIDI**: they act inside the keyboard | [ours] [akai] |

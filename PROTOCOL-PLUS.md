@@ -144,12 +144,12 @@ Values in the "Seen" column are from slots 0 / 1 / 2. "fw" = hackai-mpk program 
 | p+47 | 0x2E | 1 / 0 | Scale/chord setup: Non-S? chords on? | ❓ | Was 1 in the live slot after button testing |
 | p+48 | 0x2F | 0 | **Chord type** 0–5 = 1-3-5, +7, +7+9, Maj7, Min7, Dom7 | ✅ values · 🟡 names | Round 2e: swept 0 → 5 |
 | p+49 | 0x30 | 0 | **Chord inversion** 0–3 = None, 1st, 2nd, 3rd | ✅ values · 🟡 names | Round 2e: swept 0 → 3 |
-| p+50 | 0x31 | 2 | Joystick X-axis mode 0–2 (Pitch, 1CC, 2CC?) | ✅ byte · 🟡 names | Round 2e: 2 → 0 → 1 → 2 |
-| p+51 | 0x32 | 12 | Joystick X CC 1 | ✅ byte · 🟡 which CC | Round 2e: 12 → 14 → 12 |
-| p+52 | 0x33 | 12 | Joystick X CC 2 | ✅ byte · 🟡 which CC | Round 2e: 12 → 15 → 12 |
-| p+53 | 0x34 | 2 | Joystick Y-axis mode 0–2 | ✅ byte · 🟡 names | Round 2e: 2 → 0 → 2 → 1 |
-| p+54 | 0x35 | 2 | Joystick Y CC 1 | ✅ byte · 🟡 which CC | Round 2e: 2 → 4 → 2 |
-| p+55 | 0x36 | 2 | Joystick Y CC 2 | ✅ byte · 🟡 which CC | Round 2e: 2 → 5 → 2 |
+| p+50 | 0x31 | 2 | **Joystick X-axis mode** 0 Pitch, 1 1CC, 2 2CC | ✅ (0 by elimination) | Round 2e: menu 2 → 0 → 1 → 2; event stream with 2: left and right both send CC 12 rising 0 → 127 from the centre |
+| p+51 | 0x32 | 12 | **Joystick X CC 1** | ✅ byte · 🟡 which direction | Round 2e: 12 → 14 → 12; X sends CC 12 |
+| p+52 | 0x33 | 12 | **Joystick X CC 2** | ✅ byte · 🟡 which direction | Round 2e: 12 → 15 → 12 |
+| p+53 | 0x34 | 2 | **Joystick Y-axis mode**, same list as p+50 | ✅ | Round 2e: left at 1 (1CC); event stream: Y sends one CC 2, centre 64, up → 127, down → 0 |
+| p+54 | 0x35 | 2 | **Joystick Y CC 1** | ✅ | Round 2e: 2 → 4 → 2; Y sends CC 2 |
+| p+55 | 0x36 | 2 | **Joystick Y CC 2** | ✅ byte · 🟡 which direction | Round 2e: 2 → 5 → 2 |
 
 ### 5.3 Pads (p+56, 16 × 7 bytes)
 
@@ -263,6 +263,9 @@ PadAT p+18 ✅; pad 1 PMode p+59 (0–2), Toggle p+60, On C p+61, Off C p+62 ✅
 Knob 1 Mode p+171 (0 Absolute, 1 Relative), HiVal p+170, LoVal p+169 ✅. **CV Setup changed p+36 – p+42
 and the joystick menu changed p+50 – p+55**: the reverse of hackai-mpk's grouping. The value ranges
 confirm it (CV source has 20 values, both clock divisions 12; the joystick has 2 × 3 fields).
+Joystick check afterwards (X mode 2, Y mode left at 1): X sent CC 12 from 0 at the centre up to 127
+in **both** directions (2 CC mode with both CCs = 12); Y sent a single CC 2 with 64 at the centre (1 CC
+mode). So 1 = 1CC, 2 = 2CC ✅, and 0 = Pitch.
 Shift + knob 1 changed p+25 (the shared arp/sequencer time division). Full Level and Bank A/B
 changed nothing (not stored in the program).
 **No byte changed** for: arp Config BPM, Tap Tempo, chords Mode on/off. Either the tempo and chord

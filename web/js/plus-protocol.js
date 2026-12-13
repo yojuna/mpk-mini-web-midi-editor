@@ -109,12 +109,12 @@ export const PLUS_HEADER_FIELDS = [
   { off: 47, label: "Scale/chord setup [4] (Non-S or chords on?)", conf: "unknown" },
   { off: 48, label: "Chord type", conf: "verified", decode: v => PLUS_CHORD_TYPES[v] ?? `? ${v}` },
   { off: 49, label: "Chord inversion", conf: "verified", decode: v => PLUS_INVERSIONS[v] ?? `? ${v}` },
-  { off: 50, label: "Joystick X-axis mode", conf: "likely", decode: v => `${PLUS_JOY_MODES[v] ?? "?"}?` },
-  { off: 51, label: "Joystick X CC 1", conf: "likely", decode: v => `CC ${v}` },
-  { off: 52, label: "Joystick X CC 2", conf: "likely", decode: v => `CC ${v}` },
-  { off: 53, label: "Joystick Y-axis mode", conf: "likely", decode: v => `${PLUS_JOY_MODES[v] ?? "?"}?` },
-  { off: 54, label: "Joystick Y CC 1", conf: "likely", decode: v => `CC ${v}` },
-  { off: 55, label: "Joystick Y CC 2", conf: "likely", decode: v => `CC ${v}` },
+  { off: 50, label: "Joystick X-axis mode", conf: "verified", decode: v => PLUS_JOY_MODES[v] ?? `? ${v}` },
+  { off: 51, label: "Joystick X CC 1 (one direction; whole axis in 1 CC mode)", conf: "verified", decode: v => `CC ${v}` },
+  { off: 52, label: "Joystick X CC 2 (other direction, 2 CC mode)", conf: "verified", decode: v => `CC ${v}` },
+  { off: 53, label: "Joystick Y-axis mode", conf: "verified", decode: v => PLUS_JOY_MODES[v] ?? `? ${v}` },
+  { off: 54, label: "Joystick Y CC 1 (one direction; whole axis in 1 CC mode)", conf: "verified", decode: v => `CC ${v}` },
+  { off: 55, label: "Joystick Y CC 2 (other direction, 2 CC mode)", conf: "verified", decode: v => `CC ${v}` },
 ];
 
 // Value lists from the User Guide v1.2 (key shortcut order, p. 17). Index = stored value, verified on
@@ -134,6 +134,7 @@ export const PLUS_CV_SOURCES = ["Keyboard", "Key sequence",
   ...Array.from({ length: 16 }, (_, i) => `MIDI ch ${i + 1}`), "Pads", "Drum sequencer"];
 export const PLUS_CV_IN_DIVS = ["x4", "x2", "1", "/1.5", "/2", "/3", "/4", "/6", "/8", "/12", "/24", "/48"];
 export const PLUS_CV_OUT_DIVS = ["1", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T", "24 PPQN", "48 PPQN"];
+// 1 and 2 verified by behaviour (round 2e); 0 = Pitch by elimination.
 export const PLUS_JOY_MODES = ["Pitch", "1 CC", "2 CC"];
 export const PLUS_ARP_CLOCKS = ["Internal", "External", "CV Trig"];
 
