@@ -110,4 +110,6 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
 - Decode the arp block (p+23 – p+28, p+32 – p+35), joystick (p+36 – p+42), scale/chord
   (p+43 – p+49), CV (p+50 – p+55), pad mode / knob mode values, and the 2562 bytes after the program.
 - Confirm slots 3–8 answer and match program names on the keyboard.
+- Show note names in Akai's convention for the Plus (note 0 = C-1, so 36 = C2); the editor still uses
+  the Play mk3 convention (36 = C1).
 - Later: write support (after reading is fully mapped and dumps are backed up), Plus preset files.

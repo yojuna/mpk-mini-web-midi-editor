@@ -187,6 +187,29 @@ Scale definitions (p. 9–10), screen abbreviation → intervals:
 | Key seq MIDI channel | C1–C16 |
 | Pad seq MIDI channel | C1–C16 |
 
+**Step Editor** (Shift + Oct−, pp. 14–15) parameters: STEP 01–64 (current step), LEN 01–64,
+TRANS Off/On, T.DIV, KEYS 0–8 (notes on the current step), CHAN C1–C16.
+- `<<` / `>>` (or the encoder) move between steps; press keys to add notes to the step, press again to
+  remove; pads add or remove drum hits. Scales/Chords modes can be used while entering notes.
+- Longer note: hold the key and press `>>` (up to 64 steps; longer notes are cut at the sequence length).
+- While the sequence runs, Shift + key at that step deletes key events (including chords and long notes).
+- Transpose on: the keys transpose the sequence up or down 12 semitones around middle C.
+- Shift + Full Level clears all key events, Shift + Tap Tempo clears all drum events.
+- Seq Play/Stop starts and stops; playback restarts from the beginning.
+
+**Live Sequencer** (Shift + Oct+, pp. 15–16) parameters: STP 01–16 / 17–32 / 33–48 / 49–64 (page of
+16 steps shown, follows playback), LEN 01–64, PAD Live/Step (default Live), DIV, KEY 0–8, CH C1–C16.
+- The display shows a grid of pads × steps: filled square = hit, empty = rest, filled arrow = more steps
+  off-screen.
+- PAD = Live: pads 1–16 are 16 drum voices, recorded in real time while the sequence plays; Shift + an
+  active pad removes it.
+- PAD = Step: bank A pads 1–8 = steps 1–8, bank B = steps 9–16; a pad adds the selected voice to that
+  step. Shift + pad selects the voice (shown white).
+- Live keyboard recording: while running, a key adds its note at the current step; Shift + the same key
+  at that step removes it. Scales and Chords work while recording.
+- Knobs with Shift edit sequence parameters at any time.
+- The arpeggiator and the sequencers can't be used together while in Step Edit or Live Seq mode.
+
 ⇒ **This is very likely what the 2562 bytes after the 331-byte program hold.** The editor saves
 "all settings" including sequences in the program, and Get/Send Program moves whole programs.
 A test: record a short sequence, snapshot, and see which of p+332 … p+2893 change.
@@ -197,8 +220,16 @@ A test: record a short sequence, snapshot, and see which of p+332 … p+2893 cha
 - **Keybed curve** (velocity sensitivity): 4 data points plus a black-key balance of 0.5–2.0, sent
   with its own **Send** button in the editor (File > Edit Key Curve). ⇒ Probably a separate SysEx
   message, as on the Play mk3 (command `0x13`), not part of the program. Not investigated.
+  Lower points 1–2 for easier soft notes, raise 3–4 for easier loud notes; **Send Defaults** restores
+  the factory curve.
+- **Note names: the guide uses C-1 … G9 for MIDI notes 0 … 127**, so note 36 = C2 and 60 = C4.
+  ⇒ Our editor inherited the Play mk3 convention (36 shown as C1). Switch to Akai's convention for
+  the Plus so the page matches the keyboard's screen.
 
 ## 11. Program Editor and programs (pp. 18–26)
+
+- The editor works without a keyboard connected (creating presets), but needs one to send or get
+  programs.
 
 - Programs: **8 slots + RAM**. "Send Program" targets one of 8 slots or the RAM; "Get Program" reads a
   slot. ⇒ Matches our slot 0 = live/RAM, slots 1–8 = programs.
@@ -210,7 +241,18 @@ A test: record a short sequence, snapshot, and see which of p+332 … p+2893 cha
 - Program name is shown on the keyboard's display (⇒ p+1, 16 bytes).
 - Pad colours are picked from a palette (0–31 in the Edit menu).
 
-## 12. Technical specifications (p. 27)
+## 12. Setup and other behaviour (pp. 3–8)
+
+- Use a **powered** USB hub if connecting through a hub.
+- In DAWs the device is listed as "MPK mini Plus". In MPC Beats, enable Track and Control for its input;
+  enabling **Sync** on its output sends MIDI clock so the keyboard follows the DAW tempo
+  (⇒ arp Clock = External).
+- Clock Out follows the internal arp clock when Clock = Internal, or the incoming MIDI clock when External.
+  Clock In sets the arp and sequencer tempo (Clock = CV Trig).
+- Tap Tempo is disabled when the arp is synced to external MIDI or CV clock.
+- `<<` / `>>` move between steps while editing a sequence (Prev Step / Next Step).
+
+## 13. Technical specifications (p. 27)
 
 | Item | Value |
 |---|---|
