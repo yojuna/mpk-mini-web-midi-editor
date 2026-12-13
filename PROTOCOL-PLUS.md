@@ -120,7 +120,7 @@ Values in the "Seen" column are from slots 0 / 1 / 2. "fw" = hackai-mpk program 
 | p+22 | 0x15 | 0 / 0 / 1 | `Tprt` Off/On (transport button behaviour). Global menu | 🔷 | |
 | p+23 | 0x16 | 0 | **Arp on/off** | ✅ | Arp on: 0 → 1 |
 | p+24 | 0x17 | 0 | **Arp mode**: 0 Up, 1 Down, 2 Excl, 3 Incl, 4 Order, 5 Rand | ✅ 4, 5 · 🟡 0–3 | Round 2b: Arp + C4 → 4 (Order), Arp + C#4 → 5 (Rand). 0–3 assumed from the key order |
-| p+25 | 0x18 | 2 | **Arp time division** | ✅ byte, 🟡 values | Changed 2 → 4. Guide order 1/4, 1/4T, 1/8, 1/8T, 1/16, … gives 2 = 1/8, 4 = 1/16 |
+| p+25 | 0x18 | 2 | **Arp time division**: 0 1/4, 1 1/4T, 2 1/8, 3 1/8T, 4 1/16, 5 1/16T, 6 1/32, 7 1/32T | ✅ 0 · 🟡 1–7 | Arp + lowest key (1/4) → 0. Rest from the guide's order; earlier 2 → 4 fits 1/8 → 1/16 |
 | p+26 | 0x19 | 0 | **Arp clock**: 0 Internal, 1 External, 2 CV Trig? | 🟡 | Round 2: 0 → 1 (C#5 "Sync" cycles the clock) |
 | p+27 | 0x1A | 1 / 0 / 0 | **Arp latch** Off/On | 🟡 | Round 2: 0 → 1 → 0 (D4 toggles latch) |
 | p+28 | 0x1B | 0 | **Arp swing, stored as % − 50**: 0, 5, 7, 9, 11, 14 = 50, 55, 57, 59, 61, 64 % | ✅ | Round 2b: Arp + G4 … B4 → 0, 5, 7, 9, 11; round 2: C5 → 14 |
@@ -216,10 +216,15 @@ the guide's lists). Two possible causes, not yet separated:
 2. The keys were named from the editor's on-screen keyboard, which then used the Play mk3 note names
    (one octave lower than Akai's). The editor now uses Akai's note names for the Plus.
 
-Test protocol from now on: **centre the octave first** (press Oct− and Oct+ together; the
-inspector should show p+20 = 4) and name keys Akai's way (lowest key = C3). A one-off test settles
-the cause: with Oct+ on, hold Arp and press the lowest key. If p+25 changes (div 1/4) the shortcuts
-use physical keys; if p+24 changes to 4 (Order, the C4 function) they follow the octave shift.
+**Settled (2026-12-13):** with Oct+ on (p+20 = 5), Arp + the lowest key changed p+25 2 → 0
+(div 1/4). ✅ **The arp shortcuts use physical keys and ignore the octave shift.** So cause 2 was
+the reason: the keys had been named from the old on-screen labels. The lowest physical key is
+Akai's C3 (note 48 at the centre octave) and carries the printed "1/4" label on the keyboard.
+Also ✅ p+25 = 0 is 1/4.
+
+Test protocol from now on: name shortcut keys by the **labels printed on the keyboard** (or Akai's
+names, lowest key = C3). Centring the octave (Oct− + Oct+ together, p+20 = 4) is still good practice
+so that the notes in the event stream match the key names.
 
 > **Key names:** the guide uses middle C = note 60 = **C4**. With the keyboard at its centre octave the
 > lowest key is **C3** and the highest **C6**. The arp shortcut keys are the lowest 26 keys (C3 … C#5).

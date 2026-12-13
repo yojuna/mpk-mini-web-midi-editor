@@ -37,8 +37,10 @@ Every parameter and value list from Akai's User Guide v1.2: [`docs/reference/use
   knobs CC 70–77; mod wheel CC 1; transport CC 115–119; sustain CC 64.
 - Note names: for the Plus the editor uses Akai's convention (middle C = 60 = C4; the keys span C3–C6 at
   the centre octave). The Play mk3 mode keeps the original convention (60 = C3). Name keys this way in
-  test instructions: the arp shortcut keys are the lowest 26 keys, C3 … C#5. Always have the owner centre
-  the octave first (Oct− + Oct+ together, p+20 = 4): an active octave shift has caused off-by-an-octave results.
+  test instructions: the arp shortcut keys are the lowest 26 keys, C3 … C#5, and have their function
+  printed above them on the keyboard; refer to those printed labels. The shortcuts use physical keys
+  (the octave shift does not move them). Have the owner centre the octave (Oct− + Oct+ together, p+20 = 4)
+  so the event stream's note names match.
 - Arp, Tap Tempo, Note Repeat, Full Level, Oct±, Bank A/B, Scales, Chords, Shift, Home, Prog Select
   and the encoder send **no MIDI**; they change state inside the keyboard (visible in slot 0).
 
