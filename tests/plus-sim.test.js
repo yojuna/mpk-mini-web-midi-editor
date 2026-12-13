@@ -110,13 +110,18 @@ function check(name, actual, expected) {
     // Auto-watch
     await page.click("#plusWatchBtn");
     await page.waitForFunction(() => /watching… [2-9]/.test(document.querySelector("#plusWatchStatus").textContent), null, { timeout: 5000 });
+    await page.selectOption("#plusStepSelect", "Arp config: Gate");
     await page.evaluate(() => { window.__fake.live[33] = 60; });
+    await page.waitForFunction(() => document.querySelector("#plusSnapLog").value.includes("p+33"), null, { timeout: 5000 });
+    await page.click("#plusStepNextBtn");
+    await page.evaluate(() => { window.__fake.live[25] = 4; });
+    await page.waitForFunction(() => document.querySelector("#plusSnapLog").value.includes("p+25"), null, { timeout: 5000 });
     await page.waitForFunction(() => document.querySelector("#plusSnapLog").value.includes("p+33"), null, { timeout: 5000 });
     await page.fill("#plusSnapLabel", "gate 60");
     await page.press("#plusSnapLabel", "Enter");
     await page.click("#plusWatchBtn");
     const wlog = await page.inputValue("#plusSnapLog");
-    check("Auto-watch logs p+33 change, note, stop", [/p\+33 .*50 -> 60/.test(wlog), wlog.includes("NOTE: gate 60"), wlog.includes("auto-watch stopped")], [true, true, true]);
+    check("Auto-watch logs p+33 change, note, stop", [/\[Arp config: Gate\] p\+33 .*50 -> 60/.test(wlog), wlog.includes("STEP: Arp config: BPM"), /\[Arp config: BPM\] p\+25 .*2 -> 4 \(1\/8 → 1\/16\)/.test(wlog), wlog.includes("NOTE: gate 60"), wlog.includes("auto-watch stopped")], [true, true, true, true, true]);
 
     // Another slot
     await page.click('.slot-btn[data-slot="2"]');

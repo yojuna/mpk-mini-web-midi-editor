@@ -25,7 +25,7 @@ import {
   PLUS_TIME_DIVISIONS,
   parsePlusProgram,
   diffPayloads,
-  describePlusOffset,
+  describePlusOffset, describePlusChange, PLUS_WATCH_STEPS,
 } from "./plus-protocol.js";
 
 // Helper: Decode Base64 string to Uint8Array
@@ -210,6 +210,11 @@ class AppController {
     this.plusSnapLog = document.getElementById("plusSnapLog");
     this.plusWatchBtn = document.getElementById("plusWatchBtn");
     this.plusWatchStatus = document.getElementById("plusWatchStatus");
+    this.plusStepSelect = document.getElementById("plusStepSelect");
+    this.plusStepNextBtn = document.getElementById("plusStepNextBtn");
+    if (this.plusStepSelect) {
+      PLUS_WATCH_STEPS.forEach(s => this.plusStepSelect.add(new Option(s, s)));
+    }
 
     // Mode Notice Banner
     this.modeNoticeBanner = document.getElementById("modeNoticeBanner");
@@ -1193,7 +1198,7 @@ class AppController {
         const diff = diffPayloads(prev, payload);
         this.plus.lastDiff = diff.map(d => d.off);
         const desc = diff.length
-          ? diff.map(d => `p+${d.off} [${describePlusOffset(d.off)}]: ${d.from} -> ${d.to}`).join(" | ")
+          ? diff.map(d => describePlusChange(d.off, prev, payload)).join(" | ")
           : "no change";
         this.plusLogLine(`${this.plusSlotName(slot)} [${label}]: ${desc}`);
         this.plusSnapLabel.value = "";
@@ -1245,7 +1250,8 @@ class AppController {
         const diff = diffPayloads(prev, payload);
         if (diff.length) {
           this.plus.lastDiff = diff.map(d => d.off);
-          this.plusLogLine(`${this.plusTime()} ` + diff.map(d => `p+${d.off} [${describePlusOffset(d.off)}]: ${d.from} -> ${d.to}`).join(" | "));
+          const step = this.plusStepSelect?.selectedIndex > 0 ? `[${this.plusStepSelect.value}] ` : "";
+          this.plusLogLine(`${this.plusTime()} ${step}` + diff.map(d => describePlusChange(d.off, prev, payload)).join(" | "));
           this.applyPlusPayload(payload);
         }
       }
@@ -1386,6 +1392,16 @@ class AppController {
       if (this.plus.watching) this.addPlusNote(); else this.takePlusSnapshot();
     });
     this.plusWatchBtn?.addEventListener("click", () => this.togglePlusWatch());
+    const stepChanged = () => {
+      if (this.plus.watching && this.plusStepSelect.selectedIndex > 0) {
+        this.plusLogLine(`${this.plusTime()} STEP: ${this.plusStepSelect.value}`);
+      }
+    };
+    this.plusStepSelect?.addEventListener("change", stepChanged);
+    this.plusStepNextBtn?.addEventListener("click", () => {
+      const sel = this.plusStepSelect;
+      if (sel.selectedIndex < sel.options.length - 1) { sel.selectedIndex++; stepChanged(); }
+    });
     this.plusCopyLogBtn?.addEventListener("click", () => this.copyPlusLog());
     this.plusSaveDumpBtn?.addEventListener("click", () => this.savePlusDump());
     this.plusClearLogBtn?.addEventListener("click", () => {

@@ -235,8 +235,10 @@ not on a shortcut key.
 
 **Auto-watch (since 2026-12-13):** the Program Inspector can poll slot 0 (read-only `0x66`) about
 twice a second and log every changed byte with a timestamp. Notes typed in the label box (Enter) go
-into the same log. This replaces manual snapshots for decoding: change settings, type what the screen
-shows, copy the log.
+into the same log. A "Now changing" list (with **Next**) tags every logged change with the current
+test step, and known fields are logged with decoded values (e.g. `2 -> 4 (1/8 → 1/16)`). The keyboard
+does not send its screen text over MIDI, so typing what the screen shows is optional extra evidence,
+useful only for unknown bytes.
 
 Test protocol from now on: name shortcut keys by the **labels printed on the keyboard** (or Akai's
 names, lowest key = C3). Centring the octave (Oct− + Oct+ together, p+20 = 4) is still good practice

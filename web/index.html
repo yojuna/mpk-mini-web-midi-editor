@@ -354,10 +354,15 @@
 
           <div class="plus-card">
             <h3 class="plus-card-title">Find a setting (change tracker)</h3>
-            <p class="plus-hint"><strong>Easiest: Auto-watch.</strong> It reads the live state about twice a second and logs every byte that changes, with the time. Just change settings on the keyboard; type a note and press Enter at any time to add it to the log (e.g. what the screen shows). Reads only, nothing is sent to the keyboard.</p>
+            <p class="plus-hint"><strong>Easiest: Auto-watch.</strong> It reads the live state about twice a second and logs every byte that changes, with the time and, for known settings, the decoded value. Pick what you are about to change from the list (or press <strong>Next</strong>) and every change is tagged with it. Typing a note is optional (Enter adds it). Reads only, nothing is sent to the keyboard.</p>
             <div class="plus-snap-row">
               <button type="button" class="btn btn-primary" id="plusWatchBtn">👁 Start auto-watch</button>
               <span id="plusWatchStatus" class="plus-hint"></span>
+            </div>
+            <div class="plus-snap-row">
+              <label for="plusStepSelect" class="plus-hint">Now changing:</label>
+              <select id="plusStepSelect" class="preset-name-input" style="flex: 1; min-width: 0;"></select>
+              <button type="button" class="btn btn-secondary" id="plusStepNextBtn">Next ▸</button>
             </div>
             <p class="plus-hint">Or by hand:</p>
             <ol class="plus-steps">

@@ -197,6 +197,43 @@ export function diffPayloads(a, b) {
 }
 
 // Name an offset for humans, e.g. "pad 3 cc" or "knob 2 name[1]"
+// One changed byte as a log string, with decoded values where the field is known, e.g.
+// "p+25 [Arp time division]: 2 -> 4 (1/8 → 1/16)". prev/next are the whole payloads.
+export function describePlusChange(off, prev, next) {
+  const from = prev[off], to = next[off];
+  let s = `p+${off} [${describePlusOffset(off)}]: ${from} -> ${to}`;
+  const hf = PLUS_HEADER_FIELDS.find(f => f.off === off);
+  if (hf?.decode) {
+    try { s += ` (${hf.decode(from, prev)} → ${hf.decode(to, next)})`; } catch (_) { /* keep raw */ }
+  } else if (off >= PLUS_OFFSETS.NAME && off < PLUS_OFFSETS.NAME + PLUS_OFFSETS.NAME_LEN) {
+    const ch = v => (v >= 32 && v < 127 ? `"${String.fromCharCode(v)}"` : v);
+    s += ` (${ch(from)} → ${ch(to)})`;
+  }
+  return s;
+}
+
+// Guided list for auto-watch: the selected step tags every logged change, so the owner
+// does not have to type labels. Keep in sync with PROTOCOL-PLUS.md round-2 plan.
+export const PLUS_WATCH_STEPS = [
+  "free play (no step)",
+  "Arp config: Gate",
+  "Arp config: BPM",
+  "Arp config: Tempo taps",
+  "Note Repeat config: time division",
+  "Tap Tempo button",
+  "Scales config: Root",
+  "Scales config: Scale type",
+  "Chords config: settings",
+  "Global menu (Shift + Stop)",
+  "Edit menu: pad settings",
+  "Edit menu: knob settings",
+  "Edit menu: joystick",
+  "CV Setup (Shift + Bank A/B)",
+  "Full Level button",
+  "Bank A/B button",
+  "Shift + knob turn",
+];
+
 export function describePlusOffset(off) {
   const O = PLUS_OFFSETS;
   if (off === 0) return "slot";
