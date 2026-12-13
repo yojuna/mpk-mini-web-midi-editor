@@ -1251,7 +1251,11 @@ class AppController {
         if (diff.length) {
           this.plus.lastDiff = diff.map(d => d.off);
           const step = this.plusStepSelect?.selectedIndex > 0 ? `[${this.plusStepSelect.value}] ` : "";
-          this.plusLogLine(`${this.plusTime()} ${step}` + diff.map(d => describePlusChange(d.off, prev, payload)).join(" | "));
+          const shown = diff.slice(0, 12).map(d => describePlusChange(d.off, prev, payload));
+          if (diff.length > 12) {
+            shown.push(`… ${diff.length} bytes changed in total, p+${diff[0].off} to p+${diff[diff.length - 1].off}`);
+          }
+          this.plusLogLine(`${this.plusTime()} ${step}` + shown.join(" | "));
           this.applyPlusPayload(payload);
         }
       }
