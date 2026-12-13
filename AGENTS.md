@@ -72,7 +72,10 @@ Every parameter and value list from Akai's User Guide v1.2: [`docs/reference/use
 | `PROTOCOL.md` | Play mk3 protocol (original project) |
 | `docs/reference/` | External sources index, device summary, User Guide v1.2 extraction, notes on hackai-mpk firmware analysis. Official PDFs in `docs/reference/manuals/` |
 | `tests/plus-sim.test.js` | Headless test: fake Web MIDI replaying real dumps from `tests/fixtures/plus-dumps.json` |
+| `tests/fake-plus.js` | Shared test helpers: static server + fake Web MIDI MPK mini Plus |
+| `tools/take-screenshots.js` | Regenerates the README screenshots (`docs/screenshots/plus-*.png`) against the fake keyboard |
 | `tests/plus-reference.test.js` | Checks the byte map against Bitwig's program write (`tests/fixtures/bitwig-program.json`) |
+| `README.md` | User guide: features, step-by-step usage, safety, troubleshooting (update it and the screenshots when the UI changes) |
 | `quickstart.txt`, `akai.txt` | Leftovers from the original project (Play mk3 editor guide text, a stub) |
 
 ## Commands

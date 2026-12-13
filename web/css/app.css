@@ -1587,3 +1587,13 @@ body.device-plus .arp-controls-grid { grid-template-columns: repeat(4, 1fr); }
 .plus-cell { width: 4.2em; padding: 1px 3px; font-family: monospace; }
 .plus-cell-name { width: 11em; }
 input.plus-pending { background: #fff3a8; color: #222; }
+
+/* Disabled buttons look disabled (e.g. Send to Live before a backup or edit) */
+.btn:disabled,
+.btn:disabled:hover {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  filter: grayscale(0.6);
+}

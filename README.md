@@ -1,60 +1,281 @@
-# Akai MPK Mini Play mk3 — Web Favorite Editor
+# Akai MPK mini Plus — Web MIDI Editor
+
+<p align="center">
+  <a href="https://yojuna.github.io/mpk-mini-web-midi-editor/"><strong>▶ Open the editor: https://yojuna.github.io/mpk-mini-web-midi-editor/</strong></a>
+  <br>
+  <em>Runs in Chrome (or Edge, Brave, Opera). No install, no drivers, no account. Works on Linux.</em>
+</p>
+
+A browser-only editor for the **Akai MPK mini Plus** (37 keys, 16 pads, 8 knobs, arpeggiator, sequencer,
+scales/chords, CV/Gate). It reads every program from the keyboard, decodes all of its settings, and lets you
+edit the keyboard's **Live** program safely: a backup of all slots comes first, only verified fields can be
+changed, and every write is read back and compared byte by byte.
+
+It is a fork of [sebos69/mpk-mini-play-editor](https://github.com/sebos69/mpk-mini-play-editor), the editor for
+the **MPK mini Play mk3**. That mode still works: plug in a Play mk3 and the page switches to it (see
+[the original Play mk3 editor](#the-original-play-mk3-editor) below).
+
+<p align="center">
+  <img src="docs/screenshots/plus-overview.png" alt="The editor connected to an MPK mini Plus" width="900">
+</p>
 
 > [!NOTE]
-> ### This fork: MPK mini Plus support (read-only, in progress)
-> Live editor: **https://yojuna.github.io/mpk-mini-web-midi-editor/**
->
-> This fork adds support for the **Akai MPK mini Plus**, a different keyboard from the Play mk3 this project was built for.
-> When a Plus is connected (detected by its identity reply, family `0x54`), the editor switches to Plus mode:
-> - reads the live state and programs 1–8 from the keyboard (name, 16 pads, 8 knobs, octave, arp and more),
-> - shows a 37-key keyboard and hides the Play mk3-only panels,
-> - adds a **Program Inspector** with a change tracker for decoding the remaining settings.
->
-> **Nothing is written to a Plus yet.** The write protocol hasn't been tested.
-> Everything found so far, including raw reference dumps, is in [**`PROTOCOL-PLUS.md`**](PROTOCOL-PLUS.md); external manuals and community research are indexed in [`docs/reference/`](docs/reference/README.md).
->
-> The rest of this README describes the original Play mk3 editor by sebos69.
+> Akai's own Program Editor doesn't run on Linux. Everything this editor knows about the Plus was worked out
+> by reading the keyboard's own replies and testing on a real unit (firmware 1.1.3), then cross-checked with
+> other open-source projects. The full byte map, with the evidence for each field, is in
+> [**`PROTOCOL-PLUS.md`**](PROTOCOL-PLUS.md).
 
-<p align="center">
-  <a href="https://sebos69.github.io/mpk-mini-play-editor/">
-    <img src="https://img.shields.io/badge/▶_LAUNCH_WEB_EDITOR-sebos69.github.io%2Fmpk--mini--play--editor-E51821?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Launch Web Editor" height="42">
-  </a>
-</p>
+## Contents
 
-<p align="center">
-  <a href="https://sebos69.github.io/mpk-mini-play-editor/"><strong>⚡ https://sebos69.github.io/mpk-mini-play-editor/ ⚡</strong></a>
-  <br>
-  <em>Zero installation required • Runs directly in your browser on Linux, macOS, Windows, and ChromeOS</em>
-</p>
+- [What it can do](#what-it-can-do)
+- [What it doesn't do (yet)](#what-it-doesnt-do-yet)
+- [Safety: what is written to the keyboard](#safety-what-is-written-to-the-keyboard)
+- [Step by step](#step-by-step)
+  - [1. Connect](#1-connect)
+  - [2. Look at your programs](#2-look-at-your-programs)
+  - [3. Back up all slots](#3-back-up-all-slots)
+  - [4. Edit and send to Live](#4-edit-and-send-to-live)
+  - [5. Keep or undo the result](#5-keep-or-undo-the-result)
+- [Feature reference](#feature-reference)
+- [Troubleshooting](#troubleshooting)
+- [For developers](#for-developers)
+- [The original Play mk3 editor](#the-original-play-mk3-editor)
 
-<p align="center">
-  <a href="https://www.w3.org/TR/webmidi/"><img src="https://img.shields.io/badge/Web%20MIDI-SysEx%20Enabled-success?style=flat-square&logo=midi" alt="Web MIDI API"></a>
-  <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript"><img src="https://img.shields.io/badge/JavaScript-ES2022%20Modules-yellow?style=flat-square&logo=javascript" alt="Pure JavaScript"></a>
-  <a href="#architecture--tech-stack"><img src="https://img.shields.io/badge/Dependencies-0%20(Pure%20Client--Side)-blue?style=flat-square" alt="Zero Dependencies"></a>
-  <a href="https://pages.github.com/"><img src="https://img.shields.io/badge/Deployment-GitHub%20Pages%20Ready-brightgreen?style=flat-square&logo=github" alt="GitHub Pages"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg?style=flat-square" alt="License: MIT"></a>
-</p>
+## What it can do
 
-An open-source, pure client-side web application to configure and edit the **Akai Professional MPK mini Play mk3** portable synthesizer and USB MIDI keyboard directly in your web browser.
+| | |
+|---|---|
+| **Read** | The Live program (what the keyboard is using now) and stored programs 1–8, with one click each. Reading never changes anything on the keyboard. |
+| **Show every setting** | Name, MIDI channels, octave, transpose, arpeggiator, note repeat, scales and chords, CV/Gate, joystick, 16 pads, 8 knobs, plus the key and drum sequences. Each field shows its raw byte, its meaning and how sure we are of it. |
+| **Edit the Live program** | Change values on the page, press **Send to Live**. The editor applies only the values you changed, writes the Live slot, reads it back and checks every one of the 2,894 bytes. |
+| **Undo** | **Discard unsent edits** before sending; **Undo last send** writes back the Live program exactly as it was before. |
+| **Back up** | One `.syx` file with Live and programs 1–8, exactly as the keyboard sent them. |
+| **Check the decoding** | 22 automatic checks: the editor writes one test value to Live, then confirms its meaning from the MIDI the keyboard sends or from what you see on its screen, and restores your program at the end. |
+| **Find unknown settings** | Auto-watch reads the Live slot twice a second and logs every byte that changes while you use the keyboard, with decoded values. |
+| **Monitor MIDI** | Every note, CC, pitch bend, aftertouch and SysEx message, decoded and in hex. The on-screen pads and keys light up as you play. |
 
-<p align="center">
-  <a href="https://sebos69.github.io/mpk-mini-play-editor/" title="Click to launch the live web editor">
-    <img src="docs/screenshots/editor_desktop.png" alt="Akai MPK Mini Play mk3 Web Favorite Editor" width="850">
-  </a>
-</p>
+## What it doesn't do (yet)
+
+- **Write stored programs 1–8.** Only the Live slot is written. To keep an edit, save it on the keyboard
+  itself (see [step 5](#5-keep-or-undo-the-result)).
+- **Restore a backup file to the keyboard.** The backup `.syx` is a safety copy; loading it back is not built yet.
+- **Edit the sequencer** (the key and drum sequences are decoded and shown, not edited).
+- **Show the live tempo.** The keyboard's current BPM is not in what it sends back, so the Tempo field is disabled for the Plus.
+- **Preset files** (`.mpkminiplus`).
+
+## Safety: what is written to the keyboard
+
+| Action | Sends to the keyboard |
+|---|---|
+| Connect, select a program, Get Device, Auto-watch, Back up | Read requests only (`0x66`). Nothing changes. |
+| **Send to Live** | One write to the **Live slot** (RAM). Needs a backup this session. Only fields marked *verified* can be edited. Read back and compared byte by byte. |
+| **Undo last send** | Writes back the Live program as it was before your last send, then checks it. |
+| **Live test write** / **Undo** | Changes only the Live program's 16-byte name, then checks it. |
+| **Automatic checks** | One test value at a time to the Live slot, each read back; your original Live program is written back at the end or when you press Stop. |
+
+Programs 1–8 are never written by this editor. The code refuses to build a write for any slot but Live, and
+the automated tests check that nothing but identity and read requests is sent before you press a button.
+
+## Step by step
+
+### 1. Connect
+
+1. Plug the MPK mini Plus into the computer with USB.
+2. Open **https://yojuna.github.io/mpk-mini-web-midi-editor/** in **Google Chrome**.
+3. Click **Connect MIDI** (top right). Chrome asks to let the site use MIDI devices: click **Allow**.
+   (The editor needs *SysEx* access to read programs; Chrome includes it in this prompt.)
+4. The editor picks the right ports by itself: **In** and **Out** show `MPK mini Plus MIDI 1`.
+   On Linux, `Midi Through Port-0` is skipped, and `MIDI 2` (the keyboard's DIN MIDI ports) isn't used for editing.
+5. The status pill turns green (`Connected: MPK mini Plus MIDI 1`), the title changes to **MPK mini Plus**, the
+   page shows 37 keys, and the Live program is read straight away. The Program Inspector header shows the
+   firmware version (for example `firmware 1.1.3`).
+
+### 2. Look at your programs
+
+1. The **Program** bar shows **Live** and **1**–**8**. Click one to read it from the keyboard.
+   *Live* is what the keyboard is using right now (including changes you made on the keyboard and haven't saved).
+2. The panels show the program:
+
+   | Panel | What you see |
+   |---|---|
+   | **Arpeggiator & MIDI Channels** | Arp on/off, time division, swing, octave range, mode, clock source (Internal / External / CV Trig), keys channel, pad channel |
+   | **Q-Link Encoders** | Each knob's name, CC number and range; the value updates when you turn the knob |
+   | **MPC Drum Pads** | Bank A / B, each pad's note (with Akai note name), CC and Program Change, and the pad aftertouch mode |
+   | **37-Key Keybed** | Octave and transpose; keys light up as you play (middle C = C4, Akai's naming) |
+   | **Program Inspector → Decoded settings** | Every setting byte with its meaning, decoded value and confidence |
+
+<p align="center"><img src="docs/screenshots/plus-arp.png" alt="Arpeggiator and MIDI channels" width="900"></p>
+<p align="center"><img src="docs/screenshots/plus-knobs.png" alt="Knobs" width="900"></p>
+<p align="center"><img src="docs/screenshots/plus-keys-pads.png" alt="Pads; pad 1 lights up while it is hit" width="900"></p>
+<p align="center"><img src="docs/screenshots/plus-keybed.png" alt="37-key keybed" width="900"></p>
+
+### 3. Back up all slots
+
+Do this once per session, before any write.
+
+1. Scroll to **Program Inspector → Backup and Live test write**.
+2. Click **💾 Back up all slots (.syx)**. The editor reads Live and programs 1–8 and downloads one file,
+   `mpk-mini-plus_backup_all-slots_<date-time>.syx` (9 messages of 2,902 bytes).
+3. The status line shows that the backup is done; sending to Live, the test write and the automatic checks are now allowed.
+
+Keep the file. It is the exact data the keyboard sent, so it also documents your setup.
+
+<p align="center"><img src="docs/screenshots/plus-backup.png" alt="Backup and Live test write" width="900"></p>
+
+### 4. Edit and send to Live
+
+1. Select **Live** (or a stored program: you can start from program 3 and send its edited values to Live).
+2. Change values in either place:
+   - the controls in the panels (arp settings, channels, pad notes, knob CCs, octave, transpose, name), or
+   - the **white cells** under **Decoded settings** (any verified field, including pad mode/CC/PC/colours,
+     knob min/max/mode/name, note repeat, scales, chords, CV and joystick).
+3. Changed cells turn **yellow**, and the **Edit and send to Live** card lists them, e.g.
+   *“2 unsent change(s): Arp mode, knob 1 cc”*.
+
+   <p align="center"><img src="docs/screenshots/plus-edit-pending.png" alt="Unsent edits listed" width="900"></p>
+   <p align="center"><img src="docs/screenshots/plus-decoded-pending.png" alt="Decoded settings with an edited cell in yellow" width="560"></p>
+
+4. Click **⚡ Send to Live**. The editor reads the keyboard's Live slot again, applies **only** the values you
+   changed, and asks you to confirm the list. Click **OK**.
+5. It writes the Live slot, reads it back and compares all 2,894 bytes. The result appears in the log;
+   the keyboard uses the new values at once (its screen shows them when you open the setting).
+
+To throw away edits you haven't sent, click **Discard unsent edits**.
+
+### 5. Keep or undo the result
+
+- **Undo:** click **↩ Undo last send**. The Live program before your last send is written back and checked.
+- **Keep:** the Live slot is the keyboard's working memory. It is lost when you select another program or
+  switch the keyboard off. To store it in one of the keyboard's programs, save it on the keyboard
+  (Shift + Home, as described in Akai's User Guide).
+
+## Feature reference
+
+### Program bar
+
+`Live` and `1`–`8` read that slot (`F0 47 7F 54 66 00 01 <slot> F7`). **Get Device** reads the selected slot
+again. **Name** shows the program name (16 characters; editable for the Live send).
+
+### Arpeggiator & MIDI Channels
+
+Arp on/off, time division (1/4 … 1/32T, shared with the sequencer), swing (50–75 %), octave range (1–4),
+mode (Up, Down, Excl, Incl, Order, Rand), clock (Internal, External, CV Trig), keys/knobs channel and pad
+channel. Latch, gate, tap-tempo taps and note repeat are in **Decoded settings**. The tempo field is disabled
+for the Plus because the keyboard does not report its live tempo.
+
+### Knobs, pads, keybed, joystick
+
+- **Knobs (8):** CC, min, max, Absolute / Relative mode (relative knobs send 1 clockwise and 127
+  counter-clockwise), and a 16-character name.
+- **Pads (16, banks A/B):** note, CC, Program Change, what the pad sends (Note / PC / CC), toggle, and the on
+  and off colours; pad channel and aftertouch (Off / Channel / Poly).
+- **Keybed:** octave (−4 … +4) and transpose (−12 … +12). Keys and pads light up when played.
+- **Joystick:** X and Y mode (Pitch, 1 CC, 2 CC) and their CC numbers.
+
+### Program Inspector
+
+- **Decoded settings:** one row per byte: offset (`p+N` in the program), raw value, meaning, decoded value and a
+  confidence badge — **verified** (confirmed on a real keyboard), **firmware** (from firmware analysis by
+  other projects), **likely**, **unknown**. Verified rows are editable. Pads, knobs and the key and drum
+  sequences follow.
+- **Edit and send to Live:** see [step 4](#4-edit-and-send-to-live). Buttons: *Send to Live*, *Discard unsent
+  edits*, *Undo last send*.
+- **Backup and Live test write:** the backup (see [step 3](#3-back-up-all-slots)), and a minimal write test
+  that changes only the Live program's name (type a name, *Write name to Live*, then *Undo*). It was the first
+  proof that writing works.
+- **Raw bytes:** the first 340 bytes of the program in hex.
+
+### Automatic checks
+
+For confirming the byte map on your own keyboard. Needs a backup. Click **▶ Start automatic checks** and
+follow the prompt in the card: each check writes one test value to Live, reads it back, and then either
+listens for the MIDI the keyboard sends (“Hit pad 1 once” → expects note 41) or asks what the screen shows
+(Yes / No / type the answer). *Skip* moves on, *Stop and restore* ends early. Your Live program is written
+back at the end. The 22 checks cover pad note/channel/mode/aftertouch, keys channel, octave, transpose, knob CC
+and relative mode, joystick X/Y, sequence note length, drum sequence layout, scale, chord, inversion and CV
+names. Results go to the log; save it with **Save log**.
+
+<p align="center"><img src="docs/screenshots/plus-autocheck.png" alt="Automatic check waiting for pad 1" width="900"></p>
+
+### Change tracker and auto-watch
+
+For finding where a setting is stored. Nothing is written.
+
+1. Click **👁 Start auto-watch**. The Live slot is read about twice a second.
+2. Pick what you are about to change from **Now changing** (or press **Next ▸** to go through the list).
+3. Change it on the keyboard. Each changed byte is logged with the time, the step, the old and new value, and the
+   decoded meaning when it is known.
+4. Optionally type what the screen shows and press **Enter**; it is added as a note.
+5. Click the button again to stop, then **📋 Copy log** or **📝 Save log (.txt)**.
+
+Without auto-watch: **📸 Take snapshot**, change one thing, take another snapshot; only the changed bytes are
+listed. **💾 Save raw dump (.syx)** saves the current program.
+
+<p align="center"><img src="docs/screenshots/plus-tracker.png" alt="Auto-watch log" width="560"></p>
+
+### MIDI monitor
+
+At the bottom of the page. **Live event stream** decodes notes, CCs, pitch bend, aftertouch, clock and SysEx
+(filters at the top right); **SysEx console** shows the raw messages. **Audition RX** plays incoming notes with
+a simple browser synth.
+
+<p align="center"><img src="docs/screenshots/plus-monitor.png" alt="MIDI monitor" width="900"></p>
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| “Connect MIDI” does nothing or says Web MIDI is unavailable | Use Chrome (or Edge/Brave/Opera) over `https://` or `localhost`. Firefox and Safari aren't supported. |
+| Chrome didn't ask for permission, or you clicked Block | Click the icon left of the address bar → *Site settings* → allow **MIDI devices** (and *control and reprogram MIDI devices*), then reload. |
+| Nothing is read | Check that **In** and **Out** are `MPK mini Plus MIDI 1` (not `Midi Through`, not `MIDI 2`). Close other programs that hold the port exclusively. |
+| Send to Live is greyed out | It is enabled once you have unsent edits. If it then asks for a backup, do step 3; stop auto-watch before sending. |
+| The keyboard's screen still shows the old value | Open the setting again on the keyboard, or press Home. The read-back in the log shows what the keyboard holds. |
+| A write reported a mismatch | Press **Undo last send**, or select the program again on the keyboard: the Live slot is reloaded from the stored program. Programs 1–8 are never touched. |
+
+## For developers
+
+- No build step and no dependencies: plain ES modules in [`web/`](web/). Serve locally with
+  `python3 -m http.server 8000 --directory web` and open `http://localhost:8000` (Web MIDI works on localhost).
+- [`PROTOCOL-PLUS.md`](PROTOCOL-PLUS.md): the Plus SysEx messages, the full 2,894-byte program map with
+  confidence and evidence, the sequence layout, and raw reference dumps.
+- [`docs/reference/`](docs/reference/README.md): device summary, notes from Akai's User Guide v1.2, and how other
+  open-source projects (Bitwig's controller extension, Afterhours, hackai-mpk) handle the same format.
+- Tests (Playwright + Chromium, against a simulated keyboard that replays real dumps):
+  ```bash
+  node tests/plus-sim.test.js
+  ```
+  ```bash
+  node tests/plus-reference.test.js
+  ```
+- Screenshots in this README: `node tools/take-screenshots.js` (same simulated keyboard).
+- [`AGENTS.md`](AGENTS.md): repository map and ground rules (also for AI coding agents).
+
+| File | What |
+|---|---|
+| `web/js/plus-protocol.js` | Plus messages, payload parser, field table with confidence, edit helpers |
+| `web/js/plus-autocheck.js` | The automatic checks |
+| `web/js/app.js` | UI controller (Play mk3 and Plus modes) |
+| `web/js/midi.js` | Web MIDI: port selection, identity, reads and the Live write |
+| `web/js/protocol.js`, `factory-presets.js` | Play mk3 protocol, `.mpkminiplaymk3` files, factory presets |
+
+## License
+
+MIT, see [`LICENSE`](LICENSE). Not affiliated with, sponsored or endorsed by Akai Professional or inMusic Brands,
+Inc. “Akai”, “MPK mini Plus” and “MPK mini Play” are trademarks of inMusic Brands, Inc.
 
 ---
 
-## 🌐 Live Web Application
+## The original Play mk3 editor
 
-> [!TIP]
-> ### 🎛️ **[Click here to open the Web Editor: https://sebos69.github.io/mpk-mini-play-editor/](https://sebos69.github.io/mpk-mini-play-editor/)**
-> 
-> Simply plug in your Akai MPK Mini Play mk3 via USB, open the URL in **Google Chrome**, **Microsoft Edge**, **Brave**, or **Opera**, and click **Connect MIDI**. Works directly on **Linux, macOS, Windows, and ChromeOS** with zero drivers or installation required.
+Everything below is sebos69's original editor for the **MPK mini Play mk3** (SysEx model `0x50`), still included
+in this fork: connect a Play mk3 and the page switches to this mode. Its own live site is
+https://sebos69.github.io/mpk-mini-play-editor/, and its protocol is documented in [`PROTOCOL.md`](PROTOCOL.md).
 
----
+<p align="center">
+  <img src="docs/screenshots/editor_desktop.png" alt="Akai MPK Mini Play mk3 Web Favorite Editor" width="850">
+</p>
 
-## 🎹 Why This Project?
+### 🎹 Why This Project?
 
 The **Akai MPK Mini Play mk3** is a hybrid controller: it combines a 25-key USB MIDI controller with an internal sound engine (Dream S.A.S. SAM2635 synthesizer DSP with 128 acoustic/synth instruments and 10 drum kits) and a built-in speaker.
 
@@ -68,9 +289,9 @@ This project was built from the ground up by reverse-engineering the USB SysEx p
 
 ---
 
-## ✨ Key Features
+### ✨ Key Features
 
-### 🎛️ Full Hardware Parameter Editing
+#### 🎛️ Full Hardware Parameter Editing
 - **Internal Sounds & FX**: Edit the 128 keyboard sound programs, 10 drum kits, low-pass filter cutoff, resonance, attack time, release time, reverb send, stereo chorus depth, and 2-band EQ (Low / High).
 - **16 MPC Drum Pads**: Accurate physical 4x2 geometry for Bank A (Pads 1–8) and Bank B (Pads 9–16), customizable MIDI notes, dedicated pad MIDI channel, and selectable Channel or Polyphonic Aftertouch.
 - **8 Rotary Q-Link Knobs**: 60+ FPS real-time hardware tracking, custom CC assignments, minimum/maximum ranges, parameter names, and interactive on-screen rotary dragging with mouse wheel and fine-tuning support.
@@ -78,26 +299,26 @@ This project was built from the ground up by reverse-engineering the USB SysEx p
 - **Hardware Arpeggiator**: Control Tempo (60–240 BPM), Time Division (1/4 to 1/32T), Swing (50%–75%), Octave Range (1–4), Playback Modes (Up, Down, Excl, Incl, Order, Rand), Latch, and Internal/External MIDI Clock.
 - **Keybed Velocity Sensitivity Calibration**: Visual interactive SVG Bezier curve editor for the 4 hardware velocity thresholds (`p1`, `p2`, `p3`, `p4`) and Black Key Velocity Balance (Opcode `0x13`).
 
-### ⚡ Automated SysEx Memory Management
+#### ⚡ Automated SysEx Memory Management
 - **One-Click Read from Hardware**: Read active configurations directly from the physical keyboard via SysEx (`0x66`).
 - **Automated Dual-Write Flash & RAM Sync**: When sending presets, the editor automatically writes to persistent EEPROM (Favorite 1–8) and immediately updates the active sound engine in volatile RAM (Slot 8)—**with zero physical button presses required**.
 - **Send to RAM (Live Audition)**: Test sounds and tweaks live through the keyboard's internal speaker without overwriting saved flash memory.
 - **Official Factory Presets**: Built-in 1-click loading for all 8 official Akai factory presets.
 
-### 📊 Real-Time MIDI Stream & Hex Monitor
+#### 📊 Real-Time MIDI Stream & Hex Monitor
 - **Stutter-Free 60 FPS Event Logging**: Real-time monitoring for Note On/Off, CC, Pitch Bend, Aftertouch, Clock, and SysEx.
 - **Synchronized Visual Feedback**: On-screen pads flash and piano keys depress in real time when played on the physical keyboard.
 - **Raw SysEx Hex Console**: Inspect exact transmitted and received byte sequences.
 - **Local Sound Audition Preview**: Integrated Web Audio piano and drum synthesizers to preview sounds in your browser when not listening through the keyboard's speaker.
 
-### 💾 Desktop Preset Compatibility
+#### 💾 Desktop Preset Compatibility
 - **Import & Export `.mpkminiplaymk3`**: Full two-way compatibility with preset files saved by the official Akai desktop editor.
 
 ---
 
-## 🚀 Quick Start Guide
+### 🚀 Quick Start Guide
 
-### 1. Requirements
+#### 1. Requirements
 - An **Akai MPK mini Play mk3** connected via a standard USB cable.
 - A Chromium-based browser supporting the Web MIDI API:
   - **Google Chrome** (v43+)
@@ -105,7 +326,7 @@ This project was built from the ground up by reverse-engineering the USB SysEx p
   - **Brave Browser**
   - **Opera**
 
-### 2. Getting Connected
+#### 2. Getting Connected
 1. Open the application (either hosted on GitHub Pages or locally via a local server).
 2. Click the **Connect MIDI** button in the top navigation bar.
 3. When prompted by your browser, grant **MIDI and System Exclusive permissions**.
@@ -120,45 +341,11 @@ This project was built from the ground up by reverse-engineering the USB SysEx p
 > 
 > If the knobs in your DAW or MIDI monitor appear to send unexpected CC numbers or ignore Min/Max limits, verify that **`INTERNAL SOUNDS` is toggled OFF on your MPK**.
 
----
-
-## 🛠️ Deploying to GitHub Pages
-
-You can host your own copy of the web editor for free in less than a minute using GitHub Pages:
-
-1. **Clone or Fork** this repository:
-   ```bash
-   git clone https://github.com/sebos69/mpk-mini-play-editor.git
-   cd mpk-mini-play-editor
-   ```
-2. In your GitHub repository, navigate to **Settings** → **Pages**.
-3. Under **Build and deployment**:
-   - **Source**: You can choose either:
-     - **Deploy from a branch** (Branch: `main`, Folder: `/ (root)`): The included root `index.html` will automatically forward visitors directly to the `./web/` application.
-     - **GitHub Actions**: The included workflow ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) will deploy the `./web` app directly.
-4. Open the site in Google Chrome, Microsoft Edge, Brave, or Opera and start editing!
-
-> [!NOTE]
-> Because Web MIDI API requires a **Secure Context** (`HTTPS`), hosting on GitHub Pages works out of the box with zero SSL configuration required.
-
-### Running Locally
-To test or develop locally without an internet connection:
-```bash
-# Using Python 3's built-in web server:
-python3 -m http.server 8000 --directory web
-
-# Or using Node.js:
-npx serve web
-```
-Navigate to `http://localhost:8000` in your browser.
-
----
-
-## 🔬 Reverse-Engineered Hardware Protocol
+### 🔬 Reverse-Engineered Hardware Protocol
 
 Comprehensive documentation for developers, hackers, and synth enthusiasts is available in [**`PROTOCOL.md`**](PROTOCOL.md).
 
-### Quick Protocol Highlights:
+#### Quick Protocol Highlights:
 - **Akai Manufacturer ID**: `0x47`
 - **Device ID**: `0x7F` (Host Broadcast) / `0x00` (Hardware Reply)
 - **Model Code**: `0x50` (`AD21` / MPK Mini Play mk3)
@@ -169,59 +356,5 @@ Comprehensive documentation for developers, hackers, and synth enthusiasts is av
   - Target `0x08`: Writes to volatile RAM (Immediate sound engine activation).
 - **Opcode `0x13`**: Keybed Velocity Sensitivity Curve Calibration.
 
-### Internal Sounds Mode Behavior:
+#### Internal Sounds Mode Behavior:
 The keyboard houses an ARM microcontroller linked via internal UART to a **Dream S.A.S. SAM2635 synthesizer DSP**. The physical `INTERNAL SOUNDS` button acts as a **local hardware audio gate** and speaker amplifier mute. It does not transmit any MIDI or SysEx messages across the USB interface. To prevent sound collisions when connected to a computer, the web editor includes a persistent **Sound Audition Preview** toggle to easily mute browser audio.
-
----
-
-## 📁 Repository Structure
-
-```text
-├── .github/
-│   └── workflows/
-│       └── deploy.yml          # GitHub Pages automated deployment workflow
-├── web/                        # Pure static Web MIDI application
-│   ├── index.html              # Main single-page web application
-│   ├── css/
-│   │   └── app.css             # High-performance CSS styles & dark theme
-│   └── js/
-│       ├── app.js              # Application controller & 60 FPS rAF render loop
-│       ├── midi.js             # Web MIDI API manager & Web Audio synth engine
-│       ├── protocol.js         # Binary & SysEx encoder / decoder codecs
-│       └── factory-presets.js  # Base64-encoded official Akai factory presets
-├── docs/                       # Project documentation & media
-│   └── screenshots/            # High-resolution UI captures
-├── PROTOCOL.md                 # Complete reverse-engineered protocol documentation
-├── README.md                   # Project documentation & release guide
-└── LICENSE                     # MIT License
-```
-
----
-
-## 💻 Tech Stack & Architecture
-
-- **Pure Vanilla ES2022 JavaScript** with ES Modules.
-- **Zero External Dependencies**: No React, no Vue, no Webpack, no npm packages, no CDN links.
-- **Hardware-Accelerated 60+ FPS Rendering**: Custom `requestAnimationFrame` batching pipeline with $O(1)$ pre-cached DOM nodes, completely preventing forced synchronous layout reflows during high-speed MIDI streams.
-- **Web Audio API**: Real-time sound synthesis for standalone auditioning.
-- **Web MIDI API**: Standard-compliant SysEx bidirectional communication.
-
----
-
-## 🤝 Contributing
-
-Contributions, feature requests, and bug reports are welcome!
-1. Fork the Project.
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`).
-3. Commit your Changes (`git commit -m 'Add AmazingFeature'`).
-4. Push to the Branch (`git push origin feature/AmazingFeature`).
-5. Open a Pull Request.
-
----
-
-## 📜 License & Disclaimers
-
-Distributed under the **MIT License**. See `LICENSE` for more information.
-
-*Disclaimer: This project is an independent open-source tool and is not affiliated with, sponsored by, or endorsed by Akai Professional or inMusic Brands, Inc. "Akai", "MPK mini Play", and other product names are registered trademarks of inMusic Brands, Inc.*
-

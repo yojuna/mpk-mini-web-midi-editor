@@ -341,9 +341,9 @@
       </div>
       <div class="panel-body">
         <p class="plus-note">
-          The editor reads programs from the MPK mini Plus. Edits you make on this page are not sent to the
-          keyboard. The only write is the test below: it changes the Live slot's name, and only after a backup.
-          Slot <strong>Live</strong> is what the keyboard is using right now; slots 1–8 are the stored programs.
+          The editor reads every program from the MPK mini Plus. Slot <strong>Live</strong> is what the keyboard is
+          using right now; slots 1–8 are the stored programs. Writes go to the <strong>Live slot only</strong>, always
+          after a backup of all slots, and every write is read back and compared byte by byte. Programs 1–8 are never written.
         </p>
 
         <div class="plus-card plus-write-card">
@@ -436,7 +436,7 @@
         </div>
 
         <details class="plus-hex-details">
-          <summary>Raw bytes (first 340 of 2,894; the rest has been all zeros so far)</summary>
+          <summary>Raw bytes (first 340 of 2,894: name, settings, pads, knobs; the key and drum sequences follow)</summary>
           <pre class="plus-hex" id="plusHex"></pre>
         </details>
       </div>
