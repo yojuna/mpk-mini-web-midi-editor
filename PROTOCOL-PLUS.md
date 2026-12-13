@@ -266,6 +266,12 @@ taken before the first write; the editor has never written slots 1–8. The edit
 the original programs** button (`web/js/plus-reference-programs.js`) reads all slots and diffs them
 against these bytes.
 
+✅ Owner's check after development (2026-12-13): Compare showed all 8 stored programs identical to these
+bytes. Live still held a key sequence (84 bytes from p+334) left from sequencer tests; after a
+**power cycle** Live was identical to program 1 (all 2,894 bytes except the slot byte). So a power cycle
+reloads Live, sequences included, from the stored program. Whether selecting a program on the keyboard
+also clears Live's sequence is not tested yet.
+
 ## 7. Method: the change tracker
 
 Each finding above came from the same loop:
