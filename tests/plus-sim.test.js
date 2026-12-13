@@ -46,8 +46,12 @@ function fakeMidi(payloads) {
       if (bytes[1] === 0x7E && bytes[3] === 0x06 && bytes[4] === 0x01) {
         reply([0xF0, 0x7E, 0x7F, 0x06, 0x02, 0x47, 0x54, 0x00, 0x19, 0x00, 0x01, 0x01, 0x03, 0x00, 0, 0, 0, 0, 0x54, 0x45, 0x53, 0x54, 0x00, 0xF7]);
       } else if (bytes[1] === 0x47 && bytes[3] === 0x54 && bytes[4] === 0x66) {
-        const p = bytes[7] === 0 ? window.__fake.live : payloads[String(bytes[7])];
+        // Slots 3-8 have no real fixture: answer with slot 1's program and the right slot byte
+        const p = bytes[7] === 0 ? window.__fake.live
+          : payloads[String(bytes[7])] || (bytes[7] <= 8 ? [bytes[7], ...payloads["1"].slice(1)] : null);
         if (p) reply([0xF0, 0x47, 0x7F, 0x54, 0x67, (p.length >> 7) & 0x7F, p.length & 0x7F, ...p, 0xF7]);
+      } else if (bytes[1] === 0x47 && bytes[3] === 0x54 && bytes[4] === 0x64 && bytes[7] === 0) {
+        window.__fake.live = bytes.slice(7, -1); // write to Live (RAM)
       }
     },
   };
@@ -75,7 +79,11 @@ function check(name, actual, expected) {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
-  page.on("dialog", d => { errors.push(`dialog: ${d.message()}`); d.dismiss(); });
+  let acceptConfirms = false; // only the write test's confirm() prompts are expected
+  page.on("dialog", d => {
+    if (acceptConfirms && d.type() === "confirm") return d.accept();
+    errors.push(`dialog: ${d.message()}`); d.dismiss();
+  });
   await page.addInitScript(fakeMidi, payloads);
 
   try {
@@ -130,10 +138,39 @@ function check(name, actual, expected) {
     await page.waitForFunction(() => document.querySelector("#presetNameInput").value === "AbletonLive", null, { timeout: 5000 });
     check("Slot 2 name", await page.inputValue("#presetNameInput"), "AbletonLive");
 
-    // Safety: only identity requests and 0x66 reads may be sent to a Plus
+    // Safety: before the owner clicks the test write, only identity requests and 0x66 reads
     const bad = await page.evaluate(() => window.__fake.sent.filter(b =>
-      !(b[1] === 0x7E && b[4] === 0x01) && !(b[1] === 0x47 && b[3] === 0x54 && b[4] === 0x66)));
-    check("Nothing but identity/read requests sent", bad, []);
+      !(b[1] === 0x7E && b[4] === 0x01) && !(b[1] === 0x47 && b[3] === 0x54 && b[4] === 0x66)).length);
+    check("Nothing but identity/read requests sent (before the test write)", bad, 0);
+
+    // Test write is locked until a backup exists
+    check("Test write disabled before backup", await page.isDisabled("#plusTestWriteBtn"), true);
+    acceptConfirms = true;
+    const [bk] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.click("#plusBackupBtn")]);
+    check("Backup downloads one .syx", /^mpk-mini-plus_backup_all-slots_.*\.syx$/.test(bk.suggestedFilename()), true);
+    const bkBytes = fs.readFileSync(await bk.path());
+    check("Backup = 9 read replies, slots 0-8", [bkBytes.length, [...Array(9)].map((_, i) => bkBytes[i * 2902 + 7]), bkBytes[4], bkBytes[2901]], [9 * 2902, [0, 1, 2, 3, 4, 5, 6, 7, 8], 0x67, 0xF7]);
+    check("Test write enabled after backup", await page.isDisabled("#plusTestWriteBtn"), false);
+
+    const liveBefore = await page.evaluate(() => window.__fake.live.slice());
+    await page.fill("#plusTestName", "WRITE TEST");
+    await page.click("#plusTestWriteBtn");
+    await page.waitForFunction(() => /verified|differs|❌/.test(document.querySelector("#plusWriteStatus").textContent), null, { timeout: 8000 });
+    check("Test write verified", (await page.textContent("#plusWriteStatus")).startsWith("✅ Written and verified"), true);
+    const liveAfter = await page.evaluate(() => window.__fake.live.slice());
+    const changedOffsets = liveAfter.map((b, i) => (b !== liveBefore[i] ? i : -1)).filter(i => i >= 0);
+    check("Only name bytes (p+1-16) changed on the device", changedOffsets.every(i => i >= 1 && i <= 16) && changedOffsets.length > 0, true);
+    check("Device name now WRITE TEST", String.fromCharCode(...liveAfter.slice(1, 11)), "WRITE TEST");
+    const writes = await page.evaluate(() => window.__fake.sent.filter(b => b[4] === 0x64).map(b => [b.length, b[5], b[6], b[7]]));
+    check("Exactly one write, 2902 bytes, slot 0", writes, [[2902, 0x16, 0x4E, 0]]);
+
+    await page.click("#plusUndoWriteBtn");
+    await page.waitForFunction(() => /Undo/.test(document.querySelector("#plusWriteStatus").textContent), null, { timeout: 8000 });
+    check("Undo verified", await page.textContent("#plusWriteStatus"), "✅ Undo written and verified.");
+    const liveUndone = await page.evaluate(() => window.__fake.live.slice());
+    check("Device back to the original bytes", JSON.stringify(liveUndone) === JSON.stringify(liveBefore), true);
+    const anyOtherSlot = await page.evaluate(() => window.__fake.sent.filter(b => b[4] === 0x64 && b[7] !== 0).length);
+    check("No write ever targets a stored slot", anyOtherSlot, 0);
   } catch (err) {
     failures.push(err.message);
     console.log("ERROR", err.message);

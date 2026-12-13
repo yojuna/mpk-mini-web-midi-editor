@@ -341,10 +341,29 @@
       </div>
       <div class="panel-body">
         <p class="plus-note">
-          Read-only. The editor can read programs from the MPK mini Plus but does not write to it yet.
-          Edits you make on this page are not sent to the keyboard.
+          The editor reads programs from the MPK mini Plus. Edits you make on this page are not sent to the
+          keyboard. The only write is the test below: it changes the Live slot's name, and only after a backup.
           Slot <strong>Live</strong> is what the keyboard is using right now; slots 1–8 are the stored programs.
         </p>
+
+        <div class="plus-card plus-write-card">
+          <h3 class="plus-card-title">Backup and Live test write</h3>
+          <ol class="plus-steps">
+            <li><strong>Back up all slots</strong>: reads Live and programs 1–8 and downloads them as one <code>.syx</code> file. Required before the test write.</li>
+            <li><strong>Test write</strong>: reads Live, changes <em>only</em> its 16-byte name, writes it to the <strong>Live slot only</strong> (RAM, not your saved programs), then reads Live back and compares all 2,894 bytes.</li>
+            <li><strong>Undo</strong> writes back the Live program exactly as it was before the test, and checks it the same way.</li>
+          </ol>
+          <div class="plus-snap-row">
+            <button type="button" class="btn btn-secondary" id="plusBackupBtn">💾 Back up all slots (.syx)</button>
+            <span id="plusBackupStatus" class="plus-hint">No backup yet</span>
+          </div>
+          <div class="plus-snap-row">
+            <input type="text" id="plusTestName" class="preset-name-input" maxlength="16" value="WRITE TEST" style="flex: 1; min-width: 0;">
+            <button type="button" class="btn btn-primary" id="plusTestWriteBtn" disabled>✍️ Write name to Live</button>
+            <button type="button" class="btn btn-secondary" id="plusUndoWriteBtn" disabled>↩ Undo</button>
+          </div>
+          <p class="plus-hint" id="plusWriteStatus"></p>
+        </div>
 
         <div class="plus-grid">
           <div class="plus-card">

@@ -18,7 +18,7 @@ import {
   buildSendFavoriteSysEx
 } from "./protocol.js";
 import { MidiManager, AudioPreview } from "./midi.js";
-import {
+import { buildPlusLiveWrite, withPlusName, PLUS_PAYLOAD_LEN,
   PLUS_MODEL_ID,
   PLUS_HEADER_FIELDS,
   PLUS_OFFSETS,
@@ -210,6 +210,12 @@ class AppController {
     this.plusSnapLog = document.getElementById("plusSnapLog");
     this.plusWatchBtn = document.getElementById("plusWatchBtn");
     this.plusSaveLogBtn = document.getElementById("plusSaveLogBtn");
+    this.plusBackupBtn = document.getElementById("plusBackupBtn");
+    this.plusBackupStatus = document.getElementById("plusBackupStatus");
+    this.plusTestName = document.getElementById("plusTestName");
+    this.plusTestWriteBtn = document.getElementById("plusTestWriteBtn");
+    this.plusUndoWriteBtn = document.getElementById("plusUndoWriteBtn");
+    this.plusWriteStatus = document.getElementById("plusWriteStatus");
     this.plusWatchStatus = document.getElementById("plusWatchStatus");
     this.plusStepSelect = document.getElementById("plusStepSelect");
     this.plusStepNextBtn = document.getElementById("plusStepNextBtn");
@@ -1283,6 +1289,106 @@ class AppController {
     this.plusSnapLabel.value = "";
   }
 
+  // Read Live and programs 1–8, keep them, and download them as one .syx (9 read replies back to back).
+  async backupPlusSlots() {
+    if (this.plus.watching) { alert("Stop auto-watch first."); return; }
+    this.plusBackupBtn.disabled = true;
+    try {
+      const payloads = [];
+      for (let slot = 0; slot <= 8; slot++) {
+        this.plusBackupStatus.textContent = `Reading ${this.plusSlotName(slot)}…`;
+        const p = await this.fetchPlusPayload(slot);
+        if (p.length !== PLUS_PAYLOAD_LEN || p[0] !== slot) throw new Error(`${this.plusSlotName(slot)}: unexpected reply`);
+        payloads.push(p);
+      }
+      const all = new Uint8Array(payloads.length * (PLUS_PAYLOAD_LEN + 8));
+      payloads.forEach((p, i) => {
+        const msg = buildPlusLiveWrite(Uint8Array.from(p, (b, j) => (j === 0 ? 0 : b))); // same layout as a reply
+        msg[4] = 0x67; msg[7] = p[0];                                                // stored as read replies
+        all.set(msg, i * msg.length);
+      });
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([all], { type: "application/octet-stream" }));
+      a.download = `mpk-mini-plus_backup_all-slots_${stamp}.syx`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      this.plus.backup = { payloads, file: a.download, time: new Date() };
+      const names = payloads.map(p => parsePlusProgram(p).name);
+      this.plusBackupStatus.textContent = `✅ Backed up 9 slots → ${a.download}`;
+      this.plusLogLine(`${this.plusTime()} BACKUP: 9 slots saved to ${a.download} (${names.map((n, i) => `${this.plusSlotName(i)} "${n}"`).join(", ")})`);
+      this.plusTestWriteBtn.disabled = false;
+    } catch (err) {
+      this.plusBackupStatus.textContent = `❌ Backup failed: ${err.message}`;
+      this.plusLogLine(`${this.plusTime()} BACKUP FAILED: ${err.message}`);
+    } finally {
+      this.plusBackupBtn.disabled = false;
+    }
+  }
+
+  // Write a payload to the Live slot, wait, read Live back and compare every byte.
+  async writeLiveAndVerify(expected, what) {
+    this.midiManager.sendPlusLiveWrite(expected);
+    this.plusLogLine(`${this.plusTime()} WRITE (${what}): sent F0 47 7F 54 64 16 4E 00 … F7 (${expected.length + 8} bytes) to Live`);
+    await new Promise(r => setTimeout(r, 300));
+    const actual = await this.fetchPlusPayload(0);
+    const diff = diffPayloads(expected, actual);
+    if (actual.length === expected.length && diff.length === 0) {
+      this.plusLogLine(`${this.plusTime()} READ-BACK (${what}): ✅ all ${expected.length} bytes match`);
+      return { ok: true, actual };
+    }
+    this.plusLogLine(`${this.plusTime()} READ-BACK (${what}): ❌ ${diff.length} byte(s) differ: ` +
+      diff.slice(0, 12).map(d => `p+${d.off} sent ${d.from} got ${d.to}`).join(" | "));
+    return { ok: false, actual, diff };
+  }
+
+  async plusTestWrite() {
+    if (!this.plus.backup) { alert("Back up all slots first."); return; }
+    if (this.plus.watching) { alert("Stop auto-watch first."); return; }
+    const name = this.plusTestName.value;
+    let before, expected;
+    try {
+      before = await this.fetchPlusPayload(0);
+      expected = withPlusName(before, name);
+    } catch (err) { this.plusWriteStatus.textContent = `❌ ${err.message}`; return; }
+    const oldName = parsePlusProgram(before).name;
+    const changed = diffPayloads(before, expected);
+    if (!changed.length) { this.plusWriteStatus.textContent = "The Live slot already has that name."; return; }
+    if (!confirm(`Write to the MPK mini Plus LIVE slot only (not your saved programs):\n\n` +
+      `Name "${oldName}" → "${name}"\n${changed.length} byte(s) change, all inside the name (p+1–p+16).\n\n` +
+      `The editor then reads Live back and compares all 2,894 bytes. Continue?`)) return;
+    this.plusTestWriteBtn.disabled = true;
+    try {
+      this.plus.beforeWrite = before;
+      this.plusLogLine(`${this.plusTime()} TEST WRITE: Live name "${oldName}" → "${name}" (${changed.map(d => `p+${d.off}`).join(", ")})`);
+      const res = await this.writeLiveAndVerify(expected, "name");
+      this.plusUndoWriteBtn.disabled = false;
+      this.applyPlusPayload(res.actual);
+      this.plusWriteStatus.textContent = res.ok
+        ? `✅ Written and verified: all 2,894 bytes match. The keyboard's screen should show "${name}" (press Home if it doesn't).`
+        : `❌ Read-back differs (${res.diff.length} bytes). See the log. Use Undo to restore.`;
+    } catch (err) {
+      this.plusWriteStatus.textContent = `❌ ${err.message}`;
+      this.plusLogLine(`${this.plusTime()} TEST WRITE ERROR: ${err.message}`);
+    } finally {
+      this.plusTestWriteBtn.disabled = false;
+    }
+  }
+
+  async plusUndoWrite() {
+    const before = this.plus.beforeWrite;
+    if (!before) return;
+    if (!confirm(`Write the Live program back exactly as it was before the test (name "${parsePlusProgram(before).name}")?`)) return;
+    try {
+      const res = await this.writeLiveAndVerify(before, "undo");
+      this.applyPlusPayload(res.actual);
+      this.plusWriteStatus.textContent = res.ok ? "✅ Undo written and verified." : "❌ Undo read-back differs. See the log.";
+      if (res.ok) { this.plus.beforeWrite = null; this.plusUndoWriteBtn.disabled = true; }
+    } catch (err) {
+      this.plusWriteStatus.textContent = `❌ ${err.message}`;
+    }
+  }
+
   savePlusLog() {
     if (!this.plus.log.length) { alert("The log is empty."); return; }
     const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
@@ -1410,6 +1516,9 @@ class AppController {
     });
     this.plusWatchBtn?.addEventListener("click", () => this.togglePlusWatch());
     this.plusSaveLogBtn?.addEventListener("click", () => this.savePlusLog());
+    this.plusBackupBtn?.addEventListener("click", () => this.backupPlusSlots());
+    this.plusTestWriteBtn?.addEventListener("click", () => this.plusTestWrite());
+    this.plusUndoWriteBtn?.addEventListener("click", () => this.plusUndoWrite());
     const stepChanged = () => {
       if (this.plus.watching && this.plusStepSelect.selectedIndex > 0) {
         this.plusLogLine(`${this.plusTime()} STEP: ${this.plusStepSelect.value}`);

@@ -205,8 +205,11 @@ In the live slot these produced **no byte change**:
 - Planned method (same as Afterhours): read the slot, change only verified fields, write the whole
   message back, wait ~200 ms, read again and require an exact byte match. Back up all slots as
   `.syx` first. Live slot first; stored slots (1–8) only after that works.
-- Until the owner asks for a write test, the editor still sends only the identity request and
-  `0x66` reads.
+- **Implemented (2026-12-13), not yet run on the owner's keyboard:** Program Inspector →
+  "Backup and Live test write". *Back up all slots* reads slots 0–8 and saves them as one `.syx`
+  (9 read replies). *Write name to Live* (enabled only after a backup) reads Live, changes only
+  p+1 – p+16, writes slot 0, waits 300 ms, reads Live back and compares all 2,894 bytes. *Undo*
+  writes the pre-test Live program back the same way. Result: ❓ until the owner reports it.
 
 ## 7. Method: the change tracker
 

@@ -11,7 +11,7 @@ import {
   buildSendKeyCurveSysEx,
   midiNoteToName
 } from "./protocol.js";
-import {
+import { buildPlusLiveWrite,
   buildIdentityRequest,
   parseIdentityReply,
   buildPlusRequestProgram,
@@ -402,6 +402,15 @@ export class MidiManager {
       this.pendingPlus.set(slot, { resolve, reject, timeout });
       this.sendRaw(buildPlusRequestProgram(slot));
     });
+  }
+
+  // MPK mini Plus: write a full program to the LIVE slot only (RAM). buildPlusLiveWrite refuses any
+  // other slot. Used only by the owner-triggered test write in the Program Inspector.
+  sendPlusLiveWrite(payload) {
+    if (!this.selectedOutput) throw new Error("Please connect your MPK mini Plus first.");
+    const msg = buildPlusLiveWrite(payload);
+    this.sendRaw(msg);
+    this.log(`Sent program write to the MPK mini Plus Live slot (${msg.length} bytes).`);
   }
 
   sendFavorite(slotIndex, payloadBytes) {

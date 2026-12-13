@@ -11,8 +11,8 @@ A zero-dependency, browser-only Web MIDI editor for Akai keyboards, hosted on Gi
 - Forked from [sebos69/mpk-mini-play-editor](https://github.com/sebos69/mpk-mini-play-editor), which
   targets the **MPK mini Play mk3** (SysEx model `0x50`).
 - **This fork's goal: full support for the Akai MPK mini Plus** (SysEx model `0x54`), the keyboard
-  the owner actually has. Today the Plus is supported **read-only**; writing programs is not
-  implemented.
+  the owner actually has. Today the Plus is supported read-only, plus a guarded test write of the
+  Live slot's name (backup first, read-back verified).
 - The Plus protocol is being reverse-engineered by observing the device's own SysEx replies.
   Every finding goes into [`PROTOCOL-PLUS.md`](PROTOCOL-PLUS.md).
 
@@ -95,10 +95,13 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
 
 ## Ground rules
 
-1. **Never write to the MPK mini Plus** (no `0x64` or any other non-read SysEx) unless the owner
-   explicitly asks for a write test in the current conversation. The only messages the Plus code
-   may send are the identity request and `0x66` reads. `tests/plus-sim.test.js` enforces this.
-   Before any first write test: save `.syx` dumps of every program, and test on slot 0 (live) first.
+1. **Writes to the MPK mini Plus are limited to the owner-triggered Live test write** in the Program
+   Inspector: it needs a backup of all 9 slots first, writes slot 0 (live RAM) only, changes only the
+   name bytes, then reads back and compares every byte (and offers Undo). `buildPlusLiveWrite()`
+   refuses any slot but 0. Do not add other writes (stored slots 1–8, other commands, automatic
+   writes) unless the owner explicitly asks in the current conversation. `tests/plus-sim.test.js`
+   checks that nothing but identity/`0x66` reads is sent before the owner clicks, and that no write
+   ever targets a stored slot.
 2. **Record every finding in `PROTOCOL-PLUS.md`**: offset, values seen, meaning, confidence
    (✅ verified on our device · 🔷 from hackai-mpk firmware analysis · 🟡 likely · ❓ unknown) and the
    evidence (which test, which values). Keep `web/js/plus-protocol.js` (`PLUS_HEADER_FIELDS`,

@@ -4,6 +4,8 @@
 export const PLUS_MODEL_ID = 0x54; // Family code from Universal Device Inquiry, also the SysEx model byte
 export const PLUS_CMD_REQUEST_PROGRAM = 0x66;
 export const PLUS_CMD_PROGRAM_DATA = 0x67;
+export const PLUS_CMD_WRITE_PROGRAM = 0x64; // same format as 0x67; see docs/reference/other-implementations.md
+export const PLUS_PAYLOAD_LEN = 2894;
 
 // Slot 0 = live (RAM) state of the keyboard. Slots 1.. = stored programs (to be confirmed).
 export const PLUS_SLOT_LIVE = 0;
@@ -41,6 +43,27 @@ export function parseIdentityReply(data) {
 
 export function buildPlusRequestProgram(slot) {
   return [0xF0, 0x47, 0x7F, PLUS_MODEL_ID, PLUS_CMD_REQUEST_PROGRAM, 0x00, 0x01, slot & 0x7F, 0xF7];
+}
+
+// Write: F0 47 7F 54 64 <lenHi> <lenLo> <payload> F7, i.e. a read reply with the command byte changed.
+// This editor only ever builds writes for slot 0 (live RAM); anything else throws.
+export function buildPlusLiveWrite(payload) {
+  if (!payload || payload.length !== PLUS_PAYLOAD_LEN) throw new Error(`Refusing to write: payload must be ${PLUS_PAYLOAD_LEN} bytes`);
+  if (payload[0] !== 0) throw new Error("Refusing to write: only the Live slot (0) may be written");
+  if (payload.some(b => b > 0x7F)) throw new Error("Refusing to write: payload has bytes above 0x7F");
+  const msg = new Uint8Array(PLUS_PAYLOAD_LEN + 8);
+  msg.set([0xF0, 0x47, 0x7F, PLUS_MODEL_ID, PLUS_CMD_WRITE_PROGRAM, (PLUS_PAYLOAD_LEN >> 7) & 0x7F, PLUS_PAYLOAD_LEN & 0x7F], 0);
+  msg.set(payload, 7);
+  msg[msg.length - 1] = 0xF7;
+  return msg;
+}
+
+// Copy of a payload with a new program name (p+1 … p+16, ASCII 32–126, zero padded).
+export function withPlusName(payload, name) {
+  if (!/^[\x20-\x7E]{1,16}$/.test(name)) throw new Error("Name must be 1–16 plain ASCII characters");
+  const out = Uint8Array.from(payload);
+  for (let i = 0; i < PLUS_OFFSETS.NAME_LEN; i++) out[PLUS_OFFSETS.NAME + i] = i < name.length ? name.charCodeAt(i) : 0;
+  return out;
 }
 
 // Response: F0 47 7F 54 67 <lenHi> <lenLo> <payload (len bytes)> F7, len = (hi << 7) | lo = 2894
