@@ -75,10 +75,10 @@ export const PLUS_HEADER_FIELDS = [
   // Field meanings marked "firmware" come from the hackai-mpk firmware analysis
   // (program offset = p+N minus 1), see docs/reference/hackai-mpk-notes.md.
   { off: 17, label: "Pad MIDI channel (Global menu PadCH)", conf: "verified", decode: v => `Ch ${v + 1}` },
-  { off: 18, label: "Pad aftertouch (Global menu PadAT)", conf: "firmware", decode: v => ["Off", "Channel", "Poly"][v] ?? `? ${v}` },
-  { off: 19, label: "Keys MIDI channel (Global menu MIDI)", conf: "firmware", decode: v => `Ch ${v + 1}` },
+  { off: 18, label: "Pad aftertouch (Global menu PadAT)", conf: "verified", decode: v => ["Off", "Channel", "Poly"][v] ?? `? ${v}` },
+  { off: 19, label: "Keys MIDI channel (Global menu MIDI)", conf: "verified", decode: v => `Ch ${v + 1}` },
   { off: 20, label: "Keyboard octave (4 = centre)", conf: "verified", decode: v => signed(v - 4) },
-  { off: 21, label: "Transpose (12 = 0, range 0–24)", conf: "firmware", decode: v => signed(v - 12) },
+  { off: 21, label: "Transpose (12 = 0, range 0–24)", conf: "verified", decode: v => signed(v - 12) },
   { off: 22, label: "Transport button mode (Global menu Tprt)", conf: "firmware", decode: v => (v ? "On" : "Off") },
   { off: 23, label: "Arpeggiator on/off", conf: "verified", decode: onOff },
   { off: 24, label: "Arp mode", conf: "verified", decode: v => PLUS_ARP_MODES[v] ?? `? ${v}` },
@@ -86,12 +86,12 @@ export const PLUS_HEADER_FIELDS = [
   { off: 26, label: "Arp clock source", conf: "verified", decode: v => PLUS_ARP_CLOCKS[v] ?? `? ${v}` },
   { off: 27, label: "Arp latch", conf: "verified", decode: onOff },
   { off: 28, label: "Arp swing (stored as % − 50)", conf: "verified", decode: v => `${50 + v}%` },
-  { off: 29, label: "Tap tempo taps, 2–4 (Global menu Taps)", conf: "firmware" },
+  { off: 29, label: "Tap tempo taps, 2–4 (Global menu Taps)", conf: "verified" },
   { off: 30, label: "Tempo BPM, high 7 bits", conf: "firmware" },
   { off: 31, label: "Tempo BPM, low 7 bits", conf: "firmware", decode: (v, b) => `${(b[30] << 7) | v} BPM` },
   { off: 32, label: "Arp octave range (0 = 1 octave)", conf: "verified", decode: v => `${v + 1} oct` },
-  { off: 33, label: "Arp gate % (10–99)?", conf: "likely", decode: v => `${v}%?` },
-  { off: 34, label: "Note Repeat time division?", conf: "unknown", decode: v => `${v} (${PLUS_TIME_DIVISIONS[v] ?? "?"}?)` },
+  { off: 33, label: "Arp gate % (10–99)", conf: "verified", decode: v => `${v}%` },
+  { off: 34, label: "Note Repeat time division", conf: "verified", decode: v => PLUS_TIME_DIVISIONS[v] ?? `? ${v}` },
   { off: 35, label: "Note Repeat on/off", conf: "verified", decode: onOff },
   { off: 36, label: "Joystick setup [0]", conf: "unknown" },
   { off: 37, label: "Joystick setup [1]", conf: "unknown" },
@@ -101,12 +101,12 @@ export const PLUS_HEADER_FIELDS = [
   { off: 41, label: "Joystick setup [5]", conf: "unknown" },
   { off: 42, label: "Joystick setup [6]", conf: "unknown" },
   { off: 43, label: "Scales on/off", conf: "verified", decode: onOff },
-  { off: 44, label: "Scale/chord setup [1]", conf: "unknown" },
-  { off: 45, label: "Scale/chord setup [2]", conf: "unknown" },
-  { off: 46, label: "Scale/chord setup [3]", conf: "unknown" },
-  { off: 47, label: "Scale/chord setup [4]", conf: "unknown" },
-  { off: 48, label: "Scale/chord setup [5]", conf: "unknown" },
-  { off: 49, label: "Scale/chord setup [6]", conf: "unknown" },
+  { off: 44, label: "Scale/chord key (root)", conf: "verified", decode: v => PLUS_KEYS[v] ?? `? ${v}` },
+  { off: 45, label: "Scale type (shared with chords)", conf: "verified", decode: v => PLUS_SCALES[v] ?? `? ${v}` },
+  { off: 46, label: "Scale/chord setup [3] (Non-S or chords on?)", conf: "unknown" },
+  { off: 47, label: "Scale/chord setup [4] (Non-S or chords on?)", conf: "unknown" },
+  { off: 48, label: "Chord type", conf: "verified", decode: v => PLUS_CHORD_TYPES[v] ?? `? ${v}` },
+  { off: 49, label: "Chord inversion", conf: "verified", decode: v => PLUS_INVERSIONS[v] ?? `? ${v}` },
   { off: 50, label: "CV setup [0]", conf: "unknown" },
   { off: 51, label: "CV setup [1]", conf: "unknown" },
   { off: 52, label: "CV setup [2]", conf: "unknown" },
@@ -119,6 +119,14 @@ export const PLUS_HEADER_FIELDS = [
 // the device for every mode, every division and clock 2 (see PROTOCOL-PLUS.md).
 export const PLUS_TIME_DIVISIONS = ["1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T"];
 export const PLUS_ARP_MODES = ["Up", "Down", "Excl", "Incl", "Order", "Rand"];
+export const PLUS_KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+// Scale order from the User Guide's list; 16 values (0–15) seen on the device. The name order
+// beyond "0–15 exist" is assumed from the guide, not yet matched against the screen.
+export const PLUS_SCALES = ["Chromatic", "Major", "Melodic minor", "Harmonic minor", "Major pentatonic",
+  "Minor pentatonic", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian", "Locrian", "Blues",
+  "Flamenco", "Hungarian", "Whole tone"];
+export const PLUS_CHORD_TYPES = ["1-3-5", "+7", "+7+9", "Maj7", "Min7", "Dom7"];
+export const PLUS_INVERSIONS = ["None", "1st", "2nd", "3rd"];
 export const PLUS_ARP_CLOCKS = ["Internal", "External", "CV Trig"];
 
 function signed(n) { return n > 0 ? `+${n}` : `${n}`; }

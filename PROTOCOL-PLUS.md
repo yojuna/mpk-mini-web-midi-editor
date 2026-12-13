@@ -113,10 +113,10 @@ Values in the "Seen" column are from slots 0 / 1 / 2. "fw" = hackai-mpk program 
 | Offset | fw | Seen | Meaning | Status | Evidence |
 |---|---|---|---|---|---|
 | p+17 | 0x10 | 9 / 9 / 9 | Pad MIDI channel 0–15 (9 = ch 10). Global menu `PadCH` | ✅🔷 | Pads send on ch 10; firmware menu |
-| p+18 | 0x11 | 2 / 2 / 1 | Pad aftertouch 0–2: Off / Chan / Poly. Global `PadAT` | 🔷 | MPC = Poly, AbletonLive = Chan |
-| p+19 | 0x12 | 0 / 0 / 0 | Keyboard MIDI channel 0–15. Global `MIDI` | 🔷 | Keys send on ch 1 |
+| p+18 | 0x11 | 2 / 2 / 1 | **Pad aftertouch** 0 Off, 1 Chan, 2 Poly. Global `PadAT` | ✅🔷 | Round 2e: Poly → Chan → Off → Chan → Poly |
+| p+19 | 0x12 | 0 / 0 / 0 | **Keyboard MIDI channel** 0–15. Global `MIDI` | ✅🔷 | Round 2e: Ch 1 … Ch 16 |
 | p+20 | 0x13 | 5 / 4 / 4 | **Keyboard octave, 4 = centre** | ✅🔷 | Oct+ twice: 4 → 5 → 6 |
-| p+21 | 0x14 | 12 | Transpose 0–24, 12 = 0. Global `Trans` | 🔷 | |
+| p+21 | 0x14 | 12 | **Transpose** 0–24, 12 = 0. Global `Trans` | ✅🔷 | Round 2e: 0 … 24 swept |
 | p+22 | 0x15 | 0 / 0 / 1 | `Tprt` Off/On (transport button behaviour). Global menu | 🔷 | |
 | p+23 | 0x16 | 0 | **Arp on/off** | ✅ | Arp on: 0 → 1 |
 | p+24 | 0x17 | 0 | **Arp mode**: 0 Up, 1 Down, 2 Excl, 3 Incl, 4 Order, 5 Rand | ✅ | Round 2c: Arp + G#3 … C#4 → 0, 1, 2, 3 (and 4, 5 in round 2b) |
@@ -124,15 +124,20 @@ Values in the "Seen" column are from slots 0 / 1 / 2. "fw" = hackai-mpk program 
 | p+26 | 0x19 | 0 | **Arp clock**: 0 Internal, 1 External, 2 CV Trig | ✅ | Round 2c: Sync key 1 → 2, screen "BPM: TRIG" |
 | p+27 | 0x1A | 1 / 0 / 0 | **Arp latch** Off/On | ✅ | Round 2c: Latch key 0 → 1 |
 | p+28 | 0x1B | 0 | **Arp swing, stored as % − 50**: 0, 5, 7, 9, 11, 14 = 50, 55, 57, 59, 61, 64 % | ✅ | Round 2b: Arp + G4 … B4 → 0, 5, 7, 9, 11; round 2: C5 → 14 |
-| p+29 | 0x1C | 3 | Tap tempo taps 2–4. Global `Taps` | 🔷 | |
+| p+29 | 0x1C | 3 | **Tap tempo taps** 2–4. Global `Taps` | ✅🔷 | Round 2e: 3 → 2 → 3 → 4 |
 | p+30, p+31 | 0x1D–0x1E | `00 78` | **Tempo, 14 bits: (p+30 << 7) \| p+31** = 120 BPM | 🔷 | Tap Tempo changed **nothing** in our test: retest with the arp running |
 | p+32 | 0x1F | 0 | **Arp octave range**, 0–3 = 1–4 octaves | ✅ | Round 2c: Oct 1 → 0, Oct 4 → 3 |
-| p+33 | 0x20 | 50 | Arp gate % (10–99)? Not swing: swing is p+28 | 🟡 | 50 in every dump |
-| p+34 | 0x21 | 4 | Note Repeat time division? (4 = 1/16) | ❓ | |
+| p+33 | 0x20 | 50 | **Arp gate %** (10–99), stored as the percentage | ✅ | Round 2e: arp Config Gate turned up: 68 → 79 one step at a time |
+| p+34 | 0x21 | 4 | **Note Repeat time division**, same list as p+25 (0 1/4 … 7 1/32T) | ✅ | Round 2e: Shift + Note Repeat, divisions swept 0 … 7 |
 | p+35 | 0x22 | 0 | **Note Repeat on/off** | ✅ | Note Repeat on: 0 → 1 |
 | p+36 – p+42 | 0x23–0x29 | `00 00 00 00 02 02 06` | Joystick setup (modes, CCs) | 🔷 block, ❓ fields | |
 | p+43 | 0x2A | 0 | **Scales on/off** | ✅ | Scales on: 0 → 1 |
-| p+44 – p+49 | 0x2B–0x30 | `00 01 00 1/0 00 00` | Scale / chord setup (type, root, chord mode…) | 🔷 block, ❓ fields | p+47 was 1 in the live slot after button testing |
+| p+44 | 0x2B | 0 | **Scale/chord key** 0–11 = C … B | ✅ | Round 2e: Key swept 0 → 11 |
+| p+45 | 0x2C | 1 | **Scale type** 0–15 (16 scales; names assumed in the guide's order, 1 = Major) | ✅ values · 🟡 names | Round 2e: swept 0 → 15 |
+| p+46 | 0x2D | 0 | Scale/chord setup: Non-S? chords on? | ❓ | Not changed by anything in round 2e |
+| p+47 | 0x2E | 1 / 0 | Scale/chord setup: Non-S? chords on? | ❓ | Was 1 in the live slot after button testing |
+| p+48 | 0x2F | 0 | **Chord type** 0–5 = 1-3-5, +7, +7+9, Maj7, Min7, Dom7 | ✅ values · 🟡 names | Round 2e: swept 0 → 5 |
+| p+49 | 0x30 | 0 | **Chord inversion** 0–3 = None, 1st, 2nd, 3rd | ✅ values · 🟡 names | Round 2e: swept 0 → 3 |
 | p+50 – p+55 | 0x31–0x36 | `02 0C 0C 02 02 02` | CV setup | 🔷 block, ❓ fields | |
 
 ### 5.3 Pads (p+56, 16 × 7 bytes)
@@ -145,10 +150,10 @@ the keyboard's pad edit menu (SHIFT + PROG SELECT, then hit the pad), per hackai
 | +0 | `Note#` | MIDI note | 36 … 51 | ✅ |
 | +1 | `CC#` | CC number | 16 … 31 | ✅ (matches DAW scripts) |
 | +2 | `PC#` | Program change | 0 … 15 | ✅ |
-| +3 | `PMode` | Note / PC / CC | 0 (= Note?) | 🔷 |
-| +4 | `Toggl` | Toggle Off / On | 0 | 🔷 |
-| +5 | `On C` | Colour when hit, palette 0–32 | 19 in MPC, 18 in AbletonLive | 🔷 |
-| +6 | `Off C` | Colour at rest, palette 0–32 | 1 in MPC, 6 in AbletonLive | 🔷 |
+| +3 | `PMode` | 0 Note, 1 PC, 2 CC (order from the guide) | 0 | ✅ values 0–2 · 🔷 order |
+| +4 | `Toggl` | Toggle Off / On | 0 | ✅ |
+| +5 | `On C` | Colour when hit, palette 0–32 | 19 in MPC, 18 in AbletonLive | ✅ |
+| +6 | `Off C` | Colour at rest, palette 0–32 | 1 in MPC, 6 in AbletonLive | ✅ |
 
 The stock firmware has no per-pad MIDI channel; all pads use p+17.
 
@@ -239,6 +244,13 @@ into the same log. A "Now changing" list (with **Next**) tags every logged chang
 test step, and known fields are logged with decoded values (e.g. `2 -> 4 (1/8 → 1/16)`). The keyboard
 does not send its screen text over MIDI, so typing what the screen shows is optional extra evidence,
 useful only for unknown bytes.
+
+*Round 2e (2026-12-13), auto-watch with the step list:* arp Gate → p+33 (percent) ✅; Taps → p+29 ✅;
+Note Repeat division → p+34 (0–7) ✅; Scales Key → p+44 (0–11) ✅; Scale type → p+45 (0–15) ✅;
+chord type → p+48 (0–5) ✅; inversion → p+49 (0–3) ✅; Transpose p+21, MIDI ch p+19, Pad ch p+17,
+PadAT p+18 ✅; pad 1 PMode p+59 (0–2), Toggle p+60, On C p+61, Off C p+62 ✅.
+**No byte changed** for: arp Config BPM, Tap Tempo, chords Mode on/off. Either the tempo and chord
+mode are kept outside the program, or the change did not register; to recheck.
 
 Test protocol from now on: name shortcut keys by the **labels printed on the keyboard** (or Akai's
 names, lowest key = C3). Centring the octave (Oct− + Oct+ together, p+20 = 4) is still good practice
