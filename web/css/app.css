@@ -1574,3 +1574,9 @@ body.device-plus .arp-controls-grid { grid-template-columns: repeat(4, 1fr); }
   body.device-plus .arp-controls-grid { grid-template-columns: repeat(2, 1fr); }
 }
 .conf-firmware { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+
+.plus-hint {
+  font-size: 0.85rem;
+  opacity: 0.85;
+  margin: 0.25rem 0;
+}

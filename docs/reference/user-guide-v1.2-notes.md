@@ -82,7 +82,7 @@ Mod wheel, pitch wheel and sustain are fixed and cannot be edited.
 | Parameter | Values (in the guide's order) | ⇒ Notes |
 |---|---|---|
 | On/Off | Off, On | p+23 ✅ |
-| Div (time division) | 1/4, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T | p+25 ✅. Our 2 → 4 = 1/8 → 1/16. **Shared with the sequencer** |
+| Div (time division) | 1/4, 1/4T, 1/8, 1/8T, 1/16, 1/16T, 1/32, 1/32T | p+25 ✅ (index = stored value, all 8 seen). **Shared with the sequencer** |
 | Swing | 50 % (none), 55, 57, 59, 61, 64 % from the keys; 50–75 % in the editor | ✅ stored at p+28 as % − 50 (p+33 = 50 is probably gate) |
 | Mode | Up, Down, Incl, Excl, Order, Rand (keys order: Up, Down, Excl, Incl, Order, Rand) | arp block, probably p+24 (0 = Up) |
 | Oct (range) | 1, 2, 3, 4 | arp block |

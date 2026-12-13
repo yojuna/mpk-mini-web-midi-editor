@@ -107,6 +107,17 @@ function check(name, actual, expected) {
     const log = await page.inputValue("#plusSnapLog");
     check("Tracker finds p+20 and p+23", log.includes("p+20") && log.includes("p+23"), true);
 
+    // Auto-watch
+    await page.click("#plusWatchBtn");
+    await page.waitForFunction(() => /watching… [2-9]/.test(document.querySelector("#plusWatchStatus").textContent), null, { timeout: 5000 });
+    await page.evaluate(() => { window.__fake.live[33] = 60; });
+    await page.waitForFunction(() => document.querySelector("#plusSnapLog").value.includes("p+33"), null, { timeout: 5000 });
+    await page.fill("#plusSnapLabel", "gate 60");
+    await page.press("#plusSnapLabel", "Enter");
+    await page.click("#plusWatchBtn");
+    const wlog = await page.inputValue("#plusSnapLog");
+    check("Auto-watch logs p+33 change, note, stop", [/p\+33 .*50 -> 60/.test(wlog), wlog.includes("NOTE: gate 60"), wlog.includes("auto-watch stopped")], [true, true, true]);
+
     // Another slot
     await page.click('.slot-btn[data-slot="2"]');
     await page.waitForFunction(() => document.querySelector("#presetNameInput").value === "AbletonLive", null, { timeout: 5000 });

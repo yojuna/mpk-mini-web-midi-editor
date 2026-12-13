@@ -354,6 +354,12 @@
 
           <div class="plus-card">
             <h3 class="plus-card-title">Find a setting (change tracker)</h3>
+            <p class="plus-hint"><strong>Easiest: Auto-watch.</strong> It reads the live state about twice a second and logs every byte that changes, with the time. Just change settings on the keyboard; type a note and press Enter at any time to add it to the log (e.g. what the screen shows). Reads only, nothing is sent to the keyboard.</p>
+            <div class="plus-snap-row">
+              <button type="button" class="btn btn-primary" id="plusWatchBtn">👁 Start auto-watch</button>
+              <span id="plusWatchStatus" class="plus-hint"></span>
+            </div>
+            <p class="plus-hint">Or by hand:</p>
             <ol class="plus-steps">
               <li>Click <strong>Take snapshot</strong> to save a starting copy.</li>
               <li>Change <strong>one</strong> thing on the keyboard. Type what you changed and what the screen shows.</li>

@@ -116,7 +116,7 @@ export const PLUS_HEADER_FIELDS = [
 ];
 
 // Value lists from the User Guide v1.2 (key shortcut order, p. 17). Index = stored value, verified on
-// the device for every mode, clock 2, and divisions 0/1/4/7 (see PROTOCOL-PLUS.md).
+// the device for every mode, every division and clock 2 (see PROTOCOL-PLUS.md).
 export const PLUS_TIME_DIVISIONS = ["1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T"];
 export const PLUS_ARP_MODES = ["Up", "Down", "Excl", "Incl", "Order", "Rand"];
 export const PLUS_ARP_CLOCKS = ["Internal", "External", "CV Trig"];

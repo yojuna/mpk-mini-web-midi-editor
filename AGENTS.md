@@ -103,7 +103,9 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
    pad/knob parsing) in sync with it. Add new raw dumps to the appendix and to `tests/fixtures/`.
 3. **Change one thing at a time** when decoding: snapshot slot 0, change one setting on the
    keyboard, snapshot again, note what the keyboard's screen shows. The Program Inspector's change
-   tracker does this in the app.
+   tracker does this in the app. Prefer its **Auto-watch** (polls slot 0 with read-only `0x66`,
+   logs every change with a timestamp; the owner types screen notes with Enter): give the owner a
+   list of things to change and ask for the copied log, instead of step-by-step snapshots.
 4. **Don't break the Play mk3 mode.** Plus-specific behaviour is gated on `this.deviceModel === "plus"`.
 5. **Don't reverse-engineer Akai's Program Editor software** (its licence forbids it), and don't commit
    Akai's copyrighted manuals or scripts. Link to them from `docs/reference/README.md` instead.

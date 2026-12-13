@@ -208,6 +208,8 @@ class AppController {
     this.plusSaveDumpBtn = document.getElementById("plusSaveDumpBtn");
     this.plusClearLogBtn = document.getElementById("plusClearLogBtn");
     this.plusSnapLog = document.getElementById("plusSnapLog");
+    this.plusWatchBtn = document.getElementById("plusWatchBtn");
+    this.plusWatchStatus = document.getElementById("plusWatchStatus");
 
     // Mode Notice Banner
     this.modeNoticeBanner = document.getElementById("modeNoticeBanner");
@@ -1022,6 +1024,7 @@ class AppController {
   }
 
   setDeviceModel(model) {
+    if (model !== "plus") this.stopPlusWatch();
     const changed = this.deviceModel !== model;
     this.deviceModel = model;
     const isPlus = model === "plus";
@@ -1176,6 +1179,7 @@ class AppController {
   }
 
   async takePlusSnapshot() {
+    if (this.plus.watching) { this.addPlusNote(); return; }
     const slot = this.selectedSlot;
     const label = this.plusSnapLabel.value.trim() || "(no label)";
     try {
@@ -1198,6 +1202,73 @@ class AppController {
     } catch (err) {
       this.plusLogLine(`${this.plusSlotName(slot)} [${label}]: ERROR ${err.message}`);
     }
+  }
+
+  // Auto-watch: poll the live state (slot 0, read-only 0x66) and log every change with a timestamp.
+  togglePlusWatch() {
+    if (this.plus.watching) { this.stopPlusWatch(); return; }
+    this.plus.watching = true;
+    this.plus.watchReads = 0;
+    this.plusWatchBtn.textContent = "⏹ Stop auto-watch";
+    this.plusSnapLabel.placeholder = "type a note, press Enter (e.g. screen shows GATE 60%)";
+    this.plusLogLine(`${this.plusTime()} auto-watch started (Live)`);
+    this.plusWatchLoop();
+  }
+
+  stopPlusWatch(reason = "") {
+    if (!this.plus.watching) return;
+    this.plus.watching = false;
+    clearTimeout(this.plus.watchTimer);
+    this.plusWatchBtn.textContent = "👁 Start auto-watch";
+    this.plusWatchStatus.textContent = "";
+    this.plusSnapLabel.placeholder = "e.g. arp mode Up → Down";
+    this.plusLogLine(`${this.plusTime()} auto-watch stopped${reason ? ` (${reason})` : ""}`);
+  }
+
+  plusTime() {
+    return new Date().toTimeString().slice(0, 8);
+  }
+
+  async plusWatchLoop() {
+    if (!this.plus.watching) return;
+    let failures = 0;
+    try {
+      const payload = await this.fetchPlusPayload(0);
+      if (!this.plus.watching) return;
+      this.plus.watchReads++;
+      const prev = this.plus.snapshots[0];
+      this.plus.snapshots[0] = payload;
+      if (!prev) {
+        this.plusLogLine(`${this.plusTime()} Live: baseline saved`);
+        this.applyPlusPayload(payload);
+      } else {
+        const diff = diffPayloads(prev, payload);
+        if (diff.length) {
+          this.plus.lastDiff = diff.map(d => d.off);
+          this.plusLogLine(`${this.plusTime()} ` + diff.map(d => `p+${d.off} [${describePlusOffset(d.off)}]: ${d.from} -> ${d.to}`).join(" | "));
+          this.applyPlusPayload(payload);
+        }
+      }
+      this.plus.watchFailures = 0;
+      this.plusWatchStatus.textContent = `watching… ${this.plus.watchReads} reads`;
+    } catch (err) {
+      if (/Superseded/.test(err.message)) { // another read of slot 0 (e.g. Get Device) took over
+        if (this.plus.watching) this.plus.watchTimer = setTimeout(() => this.plusWatchLoop(), 400);
+        return;
+      }
+      this.plus.watchFailures = (this.plus.watchFailures || 0) + 1;
+      failures = this.plus.watchFailures;
+      this.plusWatchStatus.textContent = `no reply (${failures})`;
+      if (failures >= 3) { this.stopPlusWatch(`keyboard stopped answering: ${err.message}`); return; }
+    }
+    if (this.plus.watching) this.plus.watchTimer = setTimeout(() => this.plusWatchLoop(), 400);
+  }
+
+  addPlusNote() {
+    const note = this.plusSnapLabel.value.trim();
+    if (!note) return;
+    this.plusLogLine(`${this.plusTime()} NOTE: ${note}`);
+    this.plusSnapLabel.value = "";
   }
 
   async copyPlusLog() {
@@ -1292,6 +1363,7 @@ class AppController {
     });
 
     const redetect = async () => {
+      this.stopPlusWatch("MIDI port changed");
       if (this.midiManager.selectedInput && this.midiManager.selectedOutput) {
         await this.detectDevice();
       }
@@ -1309,7 +1381,11 @@ class AppController {
 
     // MPK mini Plus inspector
     this.plusSnapBtn?.addEventListener("click", () => this.takePlusSnapshot());
-    this.plusSnapLabel?.addEventListener("keydown", (e) => { if (e.key === "Enter") this.takePlusSnapshot(); });
+    this.plusSnapLabel?.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      if (this.plus.watching) this.addPlusNote(); else this.takePlusSnapshot();
+    });
+    this.plusWatchBtn?.addEventListener("click", () => this.togglePlusWatch());
     this.plusCopyLogBtn?.addEventListener("click", () => this.copyPlusLog());
     this.plusSaveDumpBtn?.addEventListener("click", () => this.savePlusDump());
     this.plusClearLogBtn?.addEventListener("click", () => {
