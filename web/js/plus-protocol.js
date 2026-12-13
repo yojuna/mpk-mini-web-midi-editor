@@ -81,17 +81,17 @@ export const PLUS_HEADER_FIELDS = [
   { off: 21, label: "Transpose (12 = 0, range 0–24)", conf: "firmware", decode: v => signed(v - 12) },
   { off: 22, label: "Transport button mode (Global menu Tprt)", conf: "firmware", decode: v => (v ? "On" : "Off") },
   { off: 23, label: "Arpeggiator on/off", conf: "verified", decode: onOff },
-  { off: 24, label: "Arp block (mode?)", conf: "unknown" },
+  { off: 24, label: "Arp mode", conf: "likely", decode: v => PLUS_ARP_MODES[v] ?? `? ${v}` },
   { off: 25, label: "Arp time division", conf: "verified", decode: v => `${v} (${PLUS_TIME_DIVISIONS[v] ?? "?"}?)` },
-  { off: 26, label: "Arp block (?)", conf: "unknown" },
-  { off: 27, label: "Arp block (latch?)", conf: "unknown" },
-  { off: 28, label: "Arp block (octaves?)", conf: "unknown" },
+  { off: 26, label: "Arp clock source", conf: "likely", decode: v => PLUS_ARP_CLOCKS[v] ?? `? ${v}` },
+  { off: 27, label: "Arp latch", conf: "likely", decode: onOff },
+  { off: 28, label: "Arp swing (stored as % − 50)", conf: "likely", decode: v => `${50 + v}%` },
   { off: 29, label: "Tap tempo taps, 2–4 (Global menu Taps)", conf: "firmware" },
   { off: 30, label: "Tempo BPM, high 7 bits", conf: "firmware" },
   { off: 31, label: "Tempo BPM, low 7 bits", conf: "firmware", decode: (v, b) => `${(b[30] << 7) | v} BPM` },
-  { off: 32, label: "Arp/timing block (?)", conf: "unknown" },
-  { off: 33, label: "Arp/timing block (swing %?)", conf: "likely", decode: v => `${v}%?` },
-  { off: 34, label: "Arp/timing block (?)", conf: "unknown" },
+  { off: 32, label: "Arp octave range (0 = 1 octave)", conf: "likely", decode: v => `${v + 1} oct` },
+  { off: 33, label: "Arp gate % (10–99)?", conf: "likely", decode: v => `${v}%?` },
+  { off: 34, label: "Note Repeat time division?", conf: "unknown", decode: v => `${v} (${PLUS_TIME_DIVISIONS[v] ?? "?"}?)` },
   { off: 35, label: "Note Repeat on/off", conf: "verified", decode: onOff },
   { off: 36, label: "Joystick setup [0]", conf: "unknown" },
   { off: 37, label: "Joystick setup [1]", conf: "unknown" },
@@ -115,8 +115,10 @@ export const PLUS_HEADER_FIELDS = [
   { off: 55, label: "CV setup [5]", conf: "unknown" },
 ];
 
-// Assumed to match the MPK mini Play mk3 list; to be confirmed against the Plus screen.
+// Value lists from the User Guide v1.2 (key shortcut order, p. 17). Index = stored value (to confirm).
 export const PLUS_TIME_DIVISIONS = ["1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T"];
+export const PLUS_ARP_MODES = ["Up", "Down", "Excl", "Incl", "Order", "Rand"];
+export const PLUS_ARP_CLOCKS = ["Internal", "External", "CV Trig"];
 
 function signed(n) { return n > 0 ? `+${n}` : `${n}`; }
 function onOff(v) { return v ? "On" : "Off"; }

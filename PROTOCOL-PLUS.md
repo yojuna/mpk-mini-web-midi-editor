@@ -119,12 +119,16 @@ Values in the "Seen" column are from slots 0 / 1 / 2. "fw" = hackai-mpk program 
 | p+21 | 0x14 | 12 | Transpose 0–24, 12 = 0. Global `Trans` | 🔷 | |
 | p+22 | 0x15 | 0 / 0 / 1 | `Tprt` Off/On (transport button behaviour). Global menu | 🔷 | |
 | p+23 | 0x16 | 0 | **Arp on/off** | ✅ | Arp on: 0 → 1 |
-| p+24 | 0x17 | 0 | Arp block (mode?) | ❓ | |
-| p+25 | 0x18 | 2 | **Arp time division** | ✅ byte, 🟡 values | Changed 2 → 4. If the list matches the Play mk3: 2 = 1/8, 4 = 1/16 |
-| p+26 – p+28 | 0x19–0x1B | `00 01 00` / `00 00 00` | Arp block (latch, octaves…?) | ❓ | p+27 was 1 in the live slot after button testing |
+| p+24 | 0x17 | 0 | **Arp mode**: 0 Up, 1 Down, 2 Excl, 3 Incl, 4 Order, 5 Rand? | 🟡 | Round 2: 0 → 4 → 5 while holding Arp and pressing keys; fits the key order (C4 = Order, C#4 = Rand) |
+| p+25 | 0x18 | 2 | **Arp time division** | ✅ byte, 🟡 values | Changed 2 → 4. Guide order 1/4, 1/4T, 1/8, 1/8T, 1/16, … gives 2 = 1/8, 4 = 1/16 |
+| p+26 | 0x19 | 0 | **Arp clock**: 0 Internal, 1 External, 2 CV Trig? | 🟡 | Round 2: 0 → 1 (C#5 "Sync" cycles the clock) |
+| p+27 | 0x1A | 1 / 0 / 0 | **Arp latch** Off/On | 🟡 | Round 2: 0 → 1 → 0 (D4 toggles latch) |
+| p+28 | 0x1B | 0 | **Arp swing, stored as % − 50** (0 = 50 %) | 🟡 | Round 2: 0 → 14 = 64 % (C5 = swing 64 %, the highest) |
 | p+29 | 0x1C | 3 | Tap tempo taps 2–4. Global `Taps` | 🔷 | |
 | p+30, p+31 | 0x1D–0x1E | `00 78` | **Tempo, 14 bits: (p+30 << 7) \| p+31** = 120 BPM | 🔷 | Tap Tempo changed **nothing** in our test: retest with the arp running |
-| p+32 – p+34 | 0x1F–0x21 | `00 32 04` | Arp/timing block. p+33 = 50 is probably swing % | 🟡 | |
+| p+32 | 0x1F | 0 | **Arp octave range**, 0–3 = 1–4 octaves | 🟡 | Round 2: 0 → 2 → 3 (D#4…F#4 set 1–4 octaves) |
+| p+33 | 0x20 | 50 | Arp gate % (10–99)? Not swing: swing is p+28 | 🟡 | 50 in every dump |
+| p+34 | 0x21 | 4 | Note Repeat time division? (4 = 1/16) | ❓ | |
 | p+35 | 0x22 | 0 | **Note Repeat on/off** | ✅ | Note Repeat on: 0 → 1 |
 | p+36 – p+42 | 0x23–0x29 | `00 00 00 00 02 02 06` | Joystick setup (modes, CCs) | 🔷 block, ❓ fields | |
 | p+43 | 0x2A | 0 | **Scales on/off** | ✅ | Scales on: 0 → 1 |
@@ -198,6 +202,10 @@ type what the keyboard's screen shows. Value lists to expect are in
 [`docs/reference/user-guide-v1.2-notes.md`](docs/reference/user-guide-v1.2-notes.md).
 
 **A. Arpeggiator, with the key shortcuts** (hold **Arp**, press the key, release; one key per snapshot):
+
+*First pass (2026-12-13), several keys per snapshot, unlabelled:* p+24 0 → 4 → 5, p+26 0 → 1,
+p+27 0 → 1 → 0, p+28 0 → 14, p+32 0 → 2 → 3. Interpreted in table 5.2 as mode, clock, latch, swing and
+octave range (🟡). Confirm with one labelled key per snapshot.
 
 | Keys | Expect to find |
 |---|---|
