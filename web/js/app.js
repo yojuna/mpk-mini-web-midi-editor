@@ -17,6 +17,15 @@ import {
   buildSendFavoriteSysEx
 } from "./protocol.js";
 import { MidiManager, AudioPreview } from "./midi.js";
+import {
+  PLUS_MODEL_ID,
+  PLUS_HEADER_FIELDS,
+  PLUS_OFFSETS,
+  PLUS_TIME_DIVISIONS,
+  parsePlusProgram,
+  diffPayloads,
+  describePlusOffset,
+} from "./plus-protocol.js";
 
 // Helper: Decode Base64 string to Uint8Array
 function base64ToBytes(b64) {
@@ -48,6 +57,17 @@ class AppController {
     this.selectedSlot = 0; // Hardware Favorite 1-8 (0-indexed)
     this.activePadBank = "A"; // Bank A (Pads 1-8) or Bank B (Pads 9-16)
     this.liveRamEnabled = false;
+
+    // Connected hardware model: "play" (MPK mini Play mk3, original target) or "plus" (MPK mini Plus)
+    this.deviceModel = "play";
+    this.plus = {
+      identity: null,
+      program: null,      // last parsed program
+      payload: null,      // last raw payload
+      snapshots: {},      // slot -> payload, for the change tracker
+      lastDiff: [],       // offsets changed in the last snapshot
+      log: [],
+    };
 
     this.initDOM();
     this.populateDropdowns();
@@ -173,6 +193,20 @@ class AppController {
     this.soundPreviewOnRx = document.getElementById("soundPreviewOnRx");
     this.logTerminal = document.getElementById("logTerminal");
     this.clearLogBtn = document.getElementById("clearLogBtn");
+
+    // MPK mini Plus mode
+    this.modelTitle = document.getElementById("modelTitle");
+    this.slotLabel = document.getElementById("slotLabel");
+    this.keybedTitle = document.getElementById("keybedTitle");
+    this.plusDeviceInfo = document.getElementById("plusDeviceInfo");
+    this.plusFields = document.getElementById("plusFields");
+    this.plusHex = document.getElementById("plusHex");
+    this.plusSnapLabel = document.getElementById("plusSnapLabel");
+    this.plusSnapBtn = document.getElementById("plusSnapBtn");
+    this.plusCopyLogBtn = document.getElementById("plusCopyLogBtn");
+    this.plusSaveDumpBtn = document.getElementById("plusSaveDumpBtn");
+    this.plusClearLogBtn = document.getElementById("plusClearLogBtn");
+    this.plusSnapLog = document.getElementById("plusSnapLog");
 
     // Mode Notice Banner
     this.modeNoticeBanner = document.getElementById("modeNoticeBanner");
@@ -544,11 +578,12 @@ class AppController {
   renderPianoKeys() {
     this.pianoKeysContainer.innerHTML = "";
     this.pianoKeyDoms.clear();
-    // 25 Keys from C2 (MIDI 48) to C4 (MIDI 72)
+    // Play mk3: 25 keys C2–C4 (MIDI 48–72). Plus: 37 keys C2–C5 (MIDI 48–84).
     const baseNote = 48;
+    const keyCount = this.deviceModel === "plus" ? 37 : 25;
     const isBlackMap = [false, true, false, true, false, false, true, false, true, false, true, false];
 
-    for (let i = 0; i <= 24; i++) {
+    for (let i = 0; i < keyCount; i++) {
       const note = baseNote + i;
       const isBlack = isBlackMap[note % 12];
       const key = document.createElement("div");
@@ -609,6 +644,15 @@ class AppController {
       noteDisplay.className = "pad-note-display";
       noteDisplay.textContent = midiNoteToName(note);
       pad.appendChild(noteDisplay);
+
+      // MPK mini Plus pads also carry a CC and a Program Change number
+      const plusPad = this.deviceModel === "plus" ? this.plus.program?.pads[padIndex] : null;
+      if (plusPad) {
+        const meta = document.createElement("div");
+        meta.className = "pad-plus-meta";
+        meta.textContent = `CC ${plusPad.cc} · PC ${plusPad.program}`;
+        pad.appendChild(meta);
+      }
 
       // Bottom Note Edit input
       const noteInput = document.createElement("input");
@@ -906,6 +950,9 @@ class AppController {
   }
 
   async readConfigFromHardware(slot = this.selectedSlot, userInitiated = true) {
+    if (this.deviceModel === "plus") {
+      return this.readPlusProgram(slot, userInitiated);
+    }
     if (!this.midiManager.selectedInput || !this.midiManager.selectedOutput) {
       if (userInitiated) {
         this.log("Cannot read configuration: MPK Mini Play is not connected.", "warn");
@@ -949,7 +996,224 @@ class AppController {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // MPK mini Plus support (read-only)
+  // ---------------------------------------------------------------------------
+
+  // Ask the connected device who it is, then switch the editor into the matching mode.
+  async detectDevice() {
+    let model = "play";
+    const ident = await this.midiManager.requestIdentity();
+    this.plus.identity = ident;
+    const inName = this.midiManager.selectedInput?.name || "";
+    if (ident && ident.manufacturer === 0x47 && ident.family === PLUS_MODEL_ID) {
+      model = "plus";
+    } else if (!ident && /mpk\s*mini\s*plus/i.test(inName)) {
+      model = "plus"; // no identity reply, fall back to the port name
+    }
+    if (this.plusDeviceInfo) {
+      this.plusDeviceInfo.textContent = ident
+        ? `Akai family 0x${ident.family.toString(16)} · member 0x${ident.member.toString(16)} · firmware ${ident.firmware}`
+        : `No identity reply (port: ${inName || "none"})`;
+    }
+    this.setDeviceModel(model);
+    return model;
+  }
+
+  setDeviceModel(model) {
+    const changed = this.deviceModel !== model;
+    this.deviceModel = model;
+    const isPlus = model === "plus";
+    document.body.classList.toggle("device-plus", isPlus);
+
+    this.modelTitle.innerHTML = isPlus ? "MPK mini Plus <span>Web Editor</span>" : "MPK mini Play mk3 <span>Web Editor</span>";
+    document.title = isPlus ? "Akai MPK mini Plus — Web Editor" : "Akai MPK Mini Play mk3 — Web Favorite Editor";
+    this.slotLabel.textContent = isPlus ? "Program:" : "Hardware Favorite:";
+    this.keybedTitle.textContent = isPlus ? "37-Key Keybed" : "25-Key Dynamic Keybed";
+    this.presetNameInput.maxLength = isPlus ? 16 : 14;
+    this.getDeviceBtn.title = isPlus ? "Read program from MPK mini Plus (SysEx 0x66, read-only)" : "Request Favorite from hardware (Cmd 0x66)";
+
+    // Plus: slot 0 is the live state, 1–8 are stored programs. Play: buttons 0–7 are Favorites 1–8.
+    this.slotButtons.forEach(btn => {
+      const slot = parseInt(btn.dataset.slot);
+      btn.textContent = isPlus ? (slot === 0 ? "Live" : String(slot)) : String(slot + 1);
+    });
+
+    // Arp fields not decoded for the Plus yet are dimmed and locked
+    ["arpTempo", "arpSwing", "arpOctave", "arpMode", "arpClock"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.disabled = isPlus;
+      el.closest(".field-group")?.classList.toggle("plus-unknown-field", isPlus);
+    });
+
+    if (isPlus) this.liveRamEnabled = false;
+
+    if (changed) {
+      this.selectedSlot = 0;
+      this.slotButtons.forEach(b => b.classList.toggle("active", parseInt(b.dataset.slot) === 0));
+      this.renderPianoKeys();
+      this.updateUIFromState();
+      this.log(isPlus
+        ? "MPK mini Plus detected. Read-only mode: programs can be read, nothing is written to the keyboard."
+        : "MPK mini Play mk3 mode.", "success");
+    }
+  }
+
+  plusSlotName(slot) {
+    return slot === 0 ? "Live" : `Program ${slot}`;
+  }
+
+  async fetchPlusPayload(slot) {
+    const res = await this.midiManager.requestPlusProgram(slot);
+    if (res.payload.length !== 2894) {
+      this.log(`Note: MPK mini Plus payload is ${res.payload.length} bytes (expected 2894).`, "warn");
+    }
+    return res.payload;
+  }
+
+  async readPlusProgram(slot = this.selectedSlot, userInitiated = true) {
+    try {
+      this.log(`Reading MPK mini Plus ${this.plusSlotName(slot)} (SysEx 0x66, read-only)...`, "info");
+      const payload = await this.fetchPlusPayload(slot);
+      this.applyPlusPayload(payload);
+      this.log(`Read "${this.plus.program.name}" from ${this.plusSlotName(slot)}: pads ${this.plus.program.pads.slice(0, 4).map(p => midiNoteToName(p.note)).join(", ")}… | knob CCs ${this.plus.program.knobs.map(k => k.cc).join(", ")}`, "success");
+      return true;
+    } catch (err) {
+      this.log(`MPK mini Plus read failed: ${err.message}`, "warn");
+      if (userInitiated) alert(`Could not read from the MPK mini Plus: ${err.message}`);
+      return false;
+    }
+  }
+
+  applyPlusPayload(payload) {
+    const prog = parsePlusProgram(payload);
+    this.plus.program = prog;
+    this.plus.payload = payload;
+
+    const st = this.state;
+    st.name = prog.name;
+    st.pads = prog.pads.map(p => p.note);
+    st.knobs = prog.knobs.map(k => ({ cc: k.cc, min: k.min, max: k.max, name: k.name }));
+    st.padChannel = prog.padChannel & 0x0F;
+    st.keysChannel = prog.keysChannel & 0x0F;
+    st.octave = prog.octave;
+    st.transpose = prog.transpose;
+    st.arp.on = prog.arpOn ? 1 : 0;
+    if (prog.arpTimeDiv < PLUS_TIME_DIVISIONS.length) st.arp.timeDiv = prog.arpTimeDiv;
+
+    this.updateUIFromState();
+    this.renderPlusInspector();
+  }
+
+  renderPlusInspector() {
+    const prog = this.plus.program;
+    if (!prog || !this.plusFields) return;
+    const b = prog.raw;
+    const hex = v => (v ?? 0).toString(16).padStart(2, "0").toUpperCase();
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const badge = c => `<span class="conf-badge conf-${c}">${c}</span>`;
+
+    let html = `<p><strong>${esc(prog.name || "(no name)")}</strong> — ${this.plusSlotName(prog.slot)}</p>`;
+    html += `<table><thead><tr><th>Offset</th><th>Raw</th><th>Meaning</th><th>Value</th><th></th></tr></thead><tbody>`;
+    for (const f of PLUS_HEADER_FIELDS) {
+      const v = b[f.off];
+      html += `<tr><td class="mono">p+${f.off}</td><td class="mono">${v} (0x${hex(v)})</td><td>${esc(f.label)}</td><td>${f.decode ? esc(f.decode(v)) : ""}</td><td>${badge(f.conf)}</td></tr>`;
+    }
+    html += `</tbody></table>`;
+
+    html += `<h4>Pads <span class="conf-badge conf-verified">verified</span> (last 4 bytes per pad unknown)</h4>`;
+    html += `<table><thead><tr><th>Pad</th><th>Note</th><th>CC</th><th>PC</th><th>Unknown</th></tr></thead><tbody>`;
+    prog.pads.forEach((p, i) => {
+      html += `<tr><td>${i + 1}${i < 8 ? " (A)" : " (B)"}</td><td class="mono">${p.note} ${midiNoteToName(p.note)}</td><td class="mono">${p.cc}</td><td class="mono">${p.program}</td><td class="mono">${p.unknown.map(hex).join(" ")}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+
+    html += `<h4>Knobs <span class="conf-badge conf-verified">verified</span></h4>`;
+    html += `<table><thead><tr><th>Knob</th><th>Name</th><th>CC</th><th>Min</th><th>Max</th><th>Unknown</th></tr></thead><tbody>`;
+    prog.knobs.forEach((k, i) => {
+      html += `<tr><td>K${i + 1}</td><td>${esc(k.name)}</td><td class="mono">${k.cc}</td><td class="mono">${k.min}</td><td class="mono">${k.max}</td><td class="mono">${hex(k.unknown)}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+    html += `<p class="plus-note">Tail bytes p+${PLUS_OFFSETS.TAIL}–${PLUS_OFFSETS.TAIL + 3}: <code>${prog.tail.map(hex).join(" ")}</code>. ` +
+      `Rest of payload ${prog.tailNonZero ? "<strong>contains non-zero data</strong> (new! please save a dump)" : "is all zeros"}.</p>`;
+    this.plusFields.innerHTML = html;
+
+    // Hex view of the interesting region, highlighting bytes changed by the last snapshot
+    const changed = new Set(this.plus.lastDiff);
+    const limit = Math.min(b.length, 340);
+    let lines = [];
+    for (let row = 0; row < limit; row += 16) {
+      let line = `p+${String(row).padStart(4, "0")}  `;
+      for (let i = row; i < Math.min(row + 16, limit); i++) {
+        line += changed.has(i) ? `<mark>${hex(b[i])}</mark> ` : `${hex(b[i])} `;
+      }
+      lines.push(line);
+    }
+    this.plusHex.innerHTML = lines.join("\n");
+  }
+
+  plusLogLine(line) {
+    this.plus.log.push(line);
+    this.plusSnapLog.value = this.plus.log.join("\n");
+    this.plusSnapLog.scrollTop = this.plusSnapLog.scrollHeight;
+  }
+
+  async takePlusSnapshot() {
+    const slot = this.selectedSlot;
+    const label = this.plusSnapLabel.value.trim() || "(no label)";
+    try {
+      const payload = await this.fetchPlusPayload(slot);
+      const prev = this.plus.snapshots[slot];
+      this.plus.snapshots[slot] = payload;
+      if (!prev) {
+        this.plus.lastDiff = [];
+        this.plusLogLine(`${this.plusSlotName(slot)}: baseline saved`);
+      } else {
+        const diff = diffPayloads(prev, payload);
+        this.plus.lastDiff = diff.map(d => d.off);
+        const desc = diff.length
+          ? diff.map(d => `p+${d.off} [${describePlusOffset(d.off)}]: ${d.from} -> ${d.to}`).join(" | ")
+          : "no change";
+        this.plusLogLine(`${this.plusSlotName(slot)} [${label}]: ${desc}`);
+        this.plusSnapLabel.value = "";
+      }
+      this.applyPlusPayload(payload);
+    } catch (err) {
+      this.plusLogLine(`${this.plusSlotName(slot)} [${label}]: ERROR ${err.message}`);
+    }
+  }
+
+  async copyPlusLog() {
+    const text = this.plus.log.join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      this.log("Change-tracker log copied to clipboard.", "success");
+    } catch (_) {
+      this.plusSnapLog.select();
+      document.execCommand("copy");
+    }
+  }
+
+  savePlusDump() {
+    const payload = this.plus.payload;
+    if (!payload) { alert("Read a program first (Get Device)."); return; }
+    const msg = new Uint8Array(payload.length + 8);
+    msg.set([0xF0, 0x47, 0x7F, PLUS_MODEL_ID, 0x67, (payload.length >> 7) & 0x7F, payload.length & 0x7F], 0);
+    msg.set(payload, 7);
+    msg[msg.length - 1] = 0xF7;
+    const name = (this.plus.program?.name || "program").replace(/[^a-zA-Z0-9_\-]/g, "_");
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([msg], { type: "application/octet-stream" }));
+    a.download = `mpk-mini-plus_slot${payload[0]}_${name}_${stamp}.syx`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    this.log(`Saved raw dump ${a.download} (${msg.length} bytes).`, "success");
+  }
+
   sendToHardwareRamIfLive() {
+    if (this.deviceModel === "plus") return; // never write to the Plus (protocol not verified)
     if (!this.liveRamEnabled) return;
     try {
       const payload = serializeHardwareSysExPayload(this.state);
@@ -1002,7 +1266,8 @@ class AppController {
         this.log("Requesting Web MIDI API access with SysEx...", "info");
         await this.midiManager.init();
         this.log("Web MIDI initialized successfully!", "success");
-        // Auto-read current hardware configuration from the keyboard
+        // Identify the keyboard (Play mk3 or Plus), then auto-read its current configuration
+        await this.detectDevice();
         await this.readConfigFromHardware(this.selectedSlot, false);
       } catch (err) {
         this.log(`MIDI Error: ${err.message}`, "warn");
@@ -1010,12 +1275,33 @@ class AppController {
       }
     });
 
+    const redetect = async () => {
+      if (this.midiManager.selectedInput && this.midiManager.selectedOutput) {
+        await this.detectDevice();
+      }
+    };
+
     this.midiInSelect.addEventListener("change", (e) => {
       this.midiManager.selectInput(e.target.value);
+      redetect();
     });
 
     this.midiOutSelect.addEventListener("change", (e) => {
       this.midiManager.selectOutput(e.target.value);
+      redetect();
+    });
+
+    // MPK mini Plus inspector
+    this.plusSnapBtn?.addEventListener("click", () => this.takePlusSnapshot());
+    this.plusSnapLabel?.addEventListener("keydown", (e) => { if (e.key === "Enter") this.takePlusSnapshot(); });
+    this.plusCopyLogBtn?.addEventListener("click", () => this.copyPlusLog());
+    this.plusSaveDumpBtn?.addEventListener("click", () => this.savePlusDump());
+    this.plusClearLogBtn?.addEventListener("click", () => {
+      this.plus.log = [];
+      this.plus.snapshots = {};
+      this.plus.lastDiff = [];
+      this.plusSnapLog.value = "";
+      if (this.plus.program) this.renderPlusInspector();
     });
 
     // Slots buttons 1-8
@@ -1063,6 +1349,7 @@ class AppController {
 
     // Send Device (Cmd 0x64 to Flash AND RAM)
     this.sendDeviceBtn.addEventListener("click", () => {
+      if (this.deviceModel === "plus") return; // button is hidden for the Plus; never write
       try {
         const payload = serializeHardwareSysExPayload(this.state);
         // 1. Permanently write to Flash slot 1-8
@@ -1385,6 +1672,7 @@ class AppController {
     });
 
     this.sendCurveBtn.addEventListener("click", () => {
+      if (this.deviceModel === "plus") return;
       try {
         const { p1, p2, p3, p4, blackBalance } = this.state.keyCurve;
         this.midiManager.sendKeyCurve(p1, p2, p3, p4, blackBalance);

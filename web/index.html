@@ -15,7 +15,7 @@
     <div class="brand-section">
       <div class="akai-logo">
         <span class="akai-badge">AKAI</span>
-        <div class="model-title">MPK mini Play mk3 <span>Web Editor</span></div>
+        <div class="model-title" id="modelTitle">MPK mini Play mk3 <span>Web Editor</span></div>
       </div>
     </div>
 
@@ -51,7 +51,7 @@
   <!-- Favorite Toolbar & Slot Bar -->
   <nav class="favorite-toolbar" aria-label="Preset Navigation">
     <div class="slots-wrapper">
-      <span class="slot-label">Hardware Favorite:</span>
+      <span class="slot-label" id="slotLabel">Hardware Favorite:</span>
       <div class="slot-buttons" role="radiogroup" aria-label="Favorite Slot 1 to 8">
         <button type="button" class="slot-btn active" data-slot="0">1</button>
         <button type="button" class="slot-btn" data-slot="1">2</button>
@@ -61,6 +61,7 @@
         <button type="button" class="slot-btn" data-slot="5">6</button>
         <button type="button" class="slot-btn" data-slot="6">7</button>
         <button type="button" class="slot-btn" data-slot="7">8</button>
+        <button type="button" class="slot-btn plus-only" data-slot="8">8</button>
       </div>
 
       <div style="margin-left: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
@@ -70,7 +71,7 @@
     </div>
 
     <div class="preset-io-group">
-      <div style="display: flex; align-items: center; gap: 0.4rem;">
+      <div class="play-only" style="display: flex; align-items: center; gap: 0.4rem;">
         <label for="factoryPresetSelect" class="slot-label">Template:</label>
         <select id="factoryPresetSelect" class="custom-select" style="width: 150px; padding: 0.3rem 0.5rem; font-size: 0.8rem;">
           <option value="preset1">1: MPC</option>
@@ -84,18 +85,18 @@
         </select>
       </div>
 
-      <button id="sendRamBtn" class="btn btn-ram" title="Send preset directly to volatile RAM for instant audition without overwriting flash">⚡ Live RAM</button>
+      <button id="sendRamBtn" class="btn btn-ram play-only" title="Send preset directly to volatile RAM for instant audition without overwriting flash">⚡ Live RAM</button>
       <button id="getDeviceBtn" class="btn btn-secondary" title="Request Favorite from hardware (Cmd 0x66)">📥 Get Device</button>
-      <button id="sendDeviceBtn" class="btn btn-secondary" title="Save Favorite to hardware flash (Cmd 0x64)">💾 Send Device</button>
+      <button id="sendDeviceBtn" class="btn btn-secondary play-only" title="Save Favorite to hardware flash (Cmd 0x64)">💾 Send Device</button>
       
       <input type="file" id="fileInput" accept=".mpkminiplaymk3,application/octet-stream" style="display: none;">
-      <button id="openFileBtn" class="btn btn-secondary" title="Open native .mpkminiplaymk3 file">📂 Open</button>
-      <button id="saveFileBtn" class="btn btn-secondary" title="Save native .mpkminiplaymk3 file">💾 Export</button>
+      <button id="openFileBtn" class="btn btn-secondary play-only" title="Open native .mpkminiplaymk3 file">📂 Open</button>
+      <button id="saveFileBtn" class="btn btn-secondary play-only" title="Save native .mpkminiplaymk3 file">💾 Export</button>
     </div>
   </nav>
 
   <!-- Hardware Mode Warning Banner -->
-  <aside class="mode-notice-banner" id="modeNoticeBanner" role="alert">
+  <aside class="mode-notice-banner play-only" id="modeNoticeBanner" role="alert">
     <div class="mode-notice-icon">⚠️</div>
     <div class="mode-notice-body">
       <span class="mode-notice-title">Important Hardware Mode Notice:</span>
@@ -109,7 +110,7 @@
   <main class="main-workspace">
 
     <!-- Section 1: Sound Module & FX Panel -->
-    <section class="panel sound-panel">
+    <section class="panel sound-panel play-only">
       <div class="panel-header">
         <h2 class="panel-title">Internal Sound Engine & FX</h2>
         <span style="font-size: 0.75rem; color: var(--text-dim);">Real-Time Hardware Parameters</span>
@@ -197,7 +198,7 @@
     <!-- Section 2: Arpeggiator & MIDI Routing -->
     <section class="panel arp-panel">
       <div class="panel-header">
-        <h2 class="panel-title">Arpeggiator & MIDI Channels</h2>
+        <h2 class="panel-title" id="arpTitle">Arpeggiator & MIDI Channels</h2>
         <label class="switch-toggle" title="Enable Arpeggiator">
           <input type="checkbox" id="arpOn" class="switch-input">
           <span class="switch-track"></span>
@@ -262,10 +263,10 @@
       <div class="panel-header">
         <h2 class="panel-title">Q-Link Encoders (Knobs 1–8)</h2>
         <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-          <span class="mode-info-pill" title="Custom CCs and Min/Max limits only apply when Internal Sounds is toggled OFF on your keyboard">
+          <span class="mode-info-pill play-only" title="Custom CCs and Min/Max limits only apply when Internal Sounds is toggled OFF on your keyboard">
             ⚠️ Custom CCs require "Internal Sounds" OFF on MPK
           </span>
-          <span style="font-size: 0.75rem; color: var(--text-dim);">Bank A (Knobs 1–4) & Bank B (Knobs 5–8)</span>
+          <span class="play-only" style="font-size: 0.75rem; color: var(--text-dim);">Bank A (Knobs 1–4) & Bank B (Knobs 5–8)</span>
         </div>
       </div>
       <div class="panel-body">
@@ -286,7 +287,7 @@
       </div>
       <div class="panel-body">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <div class="play-only" style="display: flex; align-items: center; gap: 0.5rem;">
             <label class="field-label" for="aftertouchSelect">Pad Aftertouch Mode:</label>
             <select id="aftertouchSelect" class="custom-select" style="width: 140px; padding: 0.2rem 0.4rem; font-size: 0.75rem;">
               <option value="0">Off</option>
@@ -306,7 +307,7 @@
     <!-- Section 5: Keybed & Octave / Transpose -->
     <section class="panel keybed-panel">
       <div class="panel-header">
-        <h2 class="panel-title">25-Key Dynamic Keybed</h2>
+        <h2 class="panel-title" id="keybedTitle">25-Key Dynamic Keybed</h2>
         <div style="display: flex; align-items: center; gap: 1rem;">
           <div style="display: flex; align-items: center; gap: 0.4rem;">
             <span class="field-label">Octave:</span>
@@ -332,8 +333,54 @@
       </div>
     </section>
 
+    <!-- MPK mini Plus: device info, decoded program fields, and change-tracking tool -->
+    <section class="panel plus-panel plus-only" id="plusPanel">
+      <div class="panel-header">
+        <h2 class="panel-title">MPK mini Plus — Program Inspector</h2>
+        <span class="plus-device-info" id="plusDeviceInfo">No device identified</span>
+      </div>
+      <div class="panel-body">
+        <p class="plus-note">
+          Read-only. The editor can read programs from the MPK mini Plus but does not write to it yet.
+          Edits you make on this page are not sent to the keyboard.
+          Slot <strong>Live</strong> is what the keyboard is using right now; slots 1–8 are the stored programs.
+        </p>
+
+        <div class="plus-grid">
+          <div class="plus-card">
+            <h3 class="plus-card-title">Decoded settings</h3>
+            <div class="plus-fields" id="plusFields"><em>Press “Get Device” to read a program.</em></div>
+          </div>
+
+          <div class="plus-card">
+            <h3 class="plus-card-title">Find a setting (change tracker)</h3>
+            <ol class="plus-steps">
+              <li>Click <strong>Take snapshot</strong> to save a starting copy.</li>
+              <li>Change <strong>one</strong> thing on the keyboard. Type what you changed and what the screen shows.</li>
+              <li>Click <strong>Take snapshot</strong> again. Only the bytes that changed are listed.</li>
+            </ol>
+            <div class="plus-snap-row">
+              <input type="text" id="plusSnapLabel" class="preset-name-input" placeholder="e.g. arp mode Up → Down" style="flex: 1; min-width: 0;">
+              <button type="button" class="btn btn-primary" id="plusSnapBtn">📸 Take snapshot</button>
+            </div>
+            <div class="plus-snap-row">
+              <button type="button" class="btn btn-secondary" id="plusCopyLogBtn">📋 Copy log</button>
+              <button type="button" class="btn btn-secondary" id="plusSaveDumpBtn">💾 Save raw dump (.syx)</button>
+              <button type="button" class="btn btn-secondary" id="plusClearLogBtn">Clear log</button>
+            </div>
+            <textarea id="plusSnapLog" class="plus-log" readonly placeholder="Snapshot results appear here."></textarea>
+          </div>
+        </div>
+
+        <details class="plus-hex-details">
+          <summary>Raw bytes (first 340 of 2,894; the rest has been all zeros so far)</summary>
+          <pre class="plus-hex" id="plusHex"></pre>
+        </details>
+      </div>
+    </section>
+
     <!-- Section 6: Joystick & Keybed Velocity Curve Calibration -->
-    <div class="extra-controls-grid">
+    <div class="extra-controls-grid play-only">
       <!-- Joystick XY Pad -->
       <section class="panel joystick-panel">
         <div class="panel-header">

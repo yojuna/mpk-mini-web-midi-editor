@@ -11,6 +11,13 @@ import {
   buildSendKeyCurveSysEx,
   midiNoteToName
 } from "./protocol.js";
+import {
+  buildIdentityRequest,
+  parseIdentityReply,
+  buildPlusRequestProgram,
+  isPlusProgramMessage,
+  extractPlusPayload,
+} from "./plus-protocol.js";
 
 export class MidiManager {
   constructor() {
@@ -21,6 +28,9 @@ export class MidiManager {
     this.onMessageLog = null;
     this.onMidiEvent = null; // Callback for live MIDI stream monitoring
     this.pendingRequests = new Map(); // slotIndex -> { resolve, reject, timeout }
+    this.pendingPlus = new Map(); // MPK mini Plus slot -> { resolve, reject, timeout }
+    this.pendingIdentity = null;
+    this.deviceIdentity = null;
   }
 
   async init() {
@@ -150,7 +160,10 @@ export class MidiManager {
     const status = data[0];
     const highNibble = status & 0xF0;
     const channel = (status & 0x0F) + 1; // 1-16
-    const rawHex = Array.from(data).map(b => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+    // Long SysEx (the MPK mini Plus program dump is 2,902 bytes) is shortened for the stream view
+    const shown = data.length > 48 ? data.slice(0, 48) : data;
+    const rawHex = Array.from(shown).map(b => b.toString(16).padStart(2, "0").toUpperCase()).join(" ") +
+      (data.length > 48 ? ` … (${data.length} bytes)` : "");
 
     const event = {
       timestamp,
@@ -174,6 +187,15 @@ export class MidiManager {
         else if (cmd === CMD_RECEIVE_FAVORITE) cmdName = "Receive Favorite Response (0x67)";
         else if (cmd === 0x13) cmdName = "Set Keybed Curve (0x13)";
         event.desc = `Akai SysEx: ${cmdName}`;
+        event.details = `${data.length} bytes`;
+      } else if (data[1] === AKAI_MANUFACTURER_ID && data[3] === 0x54) {
+        const cmd = data[4];
+        event.desc = cmd === 0x67 ? "MPK mini Plus: Program Data (0x67)"
+          : cmd === 0x66 ? "MPK mini Plus: Request Program (0x66)"
+          : `MPK mini Plus SysEx: Cmd 0x${cmd.toString(16).toUpperCase()}`;
+        event.details = `${data.length} bytes`;
+      } else if (data[1] === 0x7E && data[3] === 0x06) {
+        event.desc = data[4] === 0x02 ? "Device Identity Reply" : "Device Identity Request";
         event.details = `${data.length} bytes`;
       } else {
         event.desc = `SysEx (${data.length} bytes)`;
@@ -280,6 +302,33 @@ export class MidiManager {
       this.onMidiEvent(parsedEvent);
     }
 
+    // Universal Device Inquiry reply (identifies Play mk3 vs Plus etc.)
+    const ident = parseIdentityReply(data);
+    if (ident) {
+      this.deviceIdentity = ident;
+      this.log(`Device identity: manufacturer 0x${ident.manufacturer.toString(16)}, family 0x${ident.family.toString(16)}, member 0x${ident.member.toString(16)}, firmware ${ident.firmware}`);
+      if (this.pendingIdentity) {
+        clearTimeout(this.pendingIdentity.timeout);
+        this.pendingIdentity.resolve(ident);
+        this.pendingIdentity = null;
+      }
+      return;
+    }
+
+    // MPK mini Plus program dump (model 0x54, cmd 0x67)
+    if (isPlusProgramMessage(data)) {
+      const { declared, payload } = extractPlusPayload(data);
+      const slot = payload[0];
+      this.log(`Received MPK mini Plus program, slot ${slot} (${payload.length} bytes, header says ${declared})`);
+      const req = this.pendingPlus.get(slot);
+      if (req) {
+        clearTimeout(req.timeout);
+        this.pendingPlus.delete(slot);
+        req.resolve({ slot, payload });
+      }
+      return;
+    }
+
     // Check for SysEx header
     if (data[0] === 0xF0 && data[1] === AKAI_MANUFACTURER_ID && data[3] === MPK_MINI_PLAY_MK3_MODEL_ID) {
       const cmd = data[4];
@@ -318,6 +367,40 @@ export class MidiManager {
 
       const msg = buildRequestFavoriteSysEx(slotIndex);
       this.sendRaw(msg);
+    });
+  }
+
+  // Universal Device Inquiry. Resolves with parsed identity, or null if nothing answers.
+  requestIdentity(timeoutMs = 1200) {
+    if (!this.selectedOutput) return Promise.resolve(null);
+    if (this.pendingIdentity) {
+      clearTimeout(this.pendingIdentity.timeout);
+      this.pendingIdentity.resolve(null);
+    }
+    return new Promise((resolve) => {
+      const timeout = setTimeout(() => {
+        this.pendingIdentity = null;
+        resolve(null);
+      }, timeoutMs);
+      this.pendingIdentity = { resolve, timeout };
+      this.sendRaw(buildIdentityRequest());
+    });
+  }
+
+  // MPK mini Plus: read a program (slot 0 = live state). Read-only request.
+  requestPlusProgram(slot) {
+    if (!this.selectedOutput) {
+      return Promise.reject(new Error("Please connect your MPK mini Plus first."));
+    }
+    return new Promise((resolve, reject) => {
+      const old = this.pendingPlus.get(slot);
+      if (old) { clearTimeout(old.timeout); old.reject(new Error("Superseded by a newer request")); }
+      const timeout = setTimeout(() => {
+        this.pendingPlus.delete(slot);
+        reject(new Error(`Timeout: MPK mini Plus did not answer for slot ${slot} within 2500ms.`));
+      }, 2500);
+      this.pendingPlus.set(slot, { resolve, reject, timeout });
+      this.sendRaw(buildPlusRequestProgram(slot));
     });
   }
 

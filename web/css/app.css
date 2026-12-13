@@ -1421,3 +1421,155 @@ body {
   color: #fff;
 }
 
+
+/* ==========================================================================
+   MPK mini Plus mode
+   body.device-plus is set when an MPK mini Plus (SysEx model 0x54) is detected.
+   ========================================================================== */
+.plus-only { display: none !important; }
+body.device-plus .plus-only { display: revert !important; }
+body.device-plus .play-only { display: none !important; }
+body.device-plus .plus-panel.plus-only { display: flex !important; }
+body.device-plus .slot-btn.plus-only { display: inline-flex !important; }
+
+body.device-plus .knob-bank-badge { display: none; }
+
+.plus-unknown-field { opacity: 0.45; }
+.plus-unknown-field .field-label::after {
+  content: " (not decoded yet)";
+  color: var(--akai-amber);
+  font-weight: 400;
+}
+
+.plus-panel {
+  grid-column: span 12;
+  flex-direction: column;
+}
+
+.plus-device-info {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.plus-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 0 0 1rem 0;
+  line-height: 1.5;
+}
+
+.plus-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 1000px) {
+  .plus-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.plus-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+  min-width: 0;
+}
+
+.plus-card-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin: 0 0 0.6rem 0;
+}
+
+.plus-fields {
+  font-size: 0.78rem;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.plus-fields table { width: 100%; border-collapse: collapse; }
+.plus-fields th, .plus-fields td {
+  text-align: left;
+  padding: 0.25rem 0.4rem;
+  border-bottom: 1px solid var(--panel-border);
+  vertical-align: top;
+}
+.plus-fields th { color: var(--text-dim); font-weight: 600; position: sticky; top: 0; background: var(--card-bg); }
+.plus-fields td.mono { font-family: var(--font-mono); white-space: nowrap; }
+
+.conf-badge {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+}
+.conf-verified { background: rgba(16, 185, 129, 0.18); color: var(--akai-green); }
+.conf-likely   { background: rgba(255, 157, 0, 0.18); color: var(--akai-amber); }
+.conf-unknown  { background: rgba(107, 114, 128, 0.2); color: var(--text-muted); }
+
+.plus-steps {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin: 0 0 0.6rem 1.1rem;
+  padding: 0;
+  line-height: 1.5;
+}
+
+.plus-snap-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.plus-log {
+  width: 100%;
+  min-height: 180px;
+  box-sizing: border-box;
+  background: #0d0e12;
+  color: var(--text-main);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 0.5rem;
+  resize: vertical;
+}
+
+.plus-hex-details { margin-top: 1rem; font-size: 0.8rem; color: var(--text-muted); }
+.plus-hex-details summary { cursor: pointer; }
+.plus-hex {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  background: #0d0e12;
+  padding: 0.6rem;
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  color: var(--text-main);
+  line-height: 1.5;
+}
+.plus-hex mark { background: var(--akai-red); color: #fff; border-radius: 2px; }
+
+.pad-plus-meta {
+  font-size: 0.6rem;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* 37 keys: narrower keys and horizontal scroll on small screens */
+.keybed-wrapper { overflow-x: auto; }
+body.device-plus .piano-keys-container { justify-content: flex-start; min-width: max-content; margin: 0 auto; }
+body.device-plus .piano-key.white { width: 30px; }
+body.device-plus .piano-key.black { width: 18px; margin-left: -9px; margin-right: -9px; }
+body.device-plus .key-label { font-size: 0.55rem; }
+body.device-plus .arp-panel { grid-column: span 12; }
+body.device-plus .arp-controls-grid { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) {
+  body.device-plus .arp-controls-grid { grid-template-columns: repeat(2, 1fr); }
+}

@@ -1,5 +1,20 @@
 # Akai MPK Mini Play mk3 — Web Favorite Editor
 
+> [!NOTE]
+> ### This fork: MPK mini Plus support (read-only, in progress)
+> Live editor: **https://yojuna.github.io/mpk-mini-web-midi-editor/**
+>
+> This fork adds support for the **Akai MPK mini Plus**, a different keyboard from the Play mk3 this project was built for.
+> When a Plus is connected (detected by its identity reply, family `0x54`), the editor switches to Plus mode:
+> - reads the live state and programs 1–8 from the keyboard (name, 16 pads, 8 knobs, octave, arp and more),
+> - shows a 37-key keyboard and hides the Play mk3-only panels,
+> - adds a **Program Inspector** with a change tracker for decoding the remaining settings.
+>
+> **Nothing is written to a Plus yet.** The write protocol hasn't been tested.
+> Everything found so far, including raw reference dumps, is in [**`PROTOCOL-PLUS.md`**](PROTOCOL-PLUS.md).
+>
+> The rest of this README describes the original Play mk3 editor by sebos69.
+
 <p align="center">
   <a href="https://sebos69.github.io/mpk-mini-play-editor/">
     <img src="https://img.shields.io/badge/▶_LAUNCH_WEB_EDITOR-sebos69.github.io%2Fmpk--mini--play--editor-E51821?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Launch Web Editor" height="42">
