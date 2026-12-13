@@ -19,7 +19,7 @@ import {
 } from "./protocol.js";
 import { MidiManager, AudioPreview } from "./midi.js";
 import { PlusAutoCheck } from "./plus-autocheck.js";
-import { buildPlusLiveWrite, withPlusName, PLUS_PAYLOAD_LEN,
+import { isPlusEditableOffset, applyEditorStateToPayload, buildPlusLiveWrite, withPlusName, PLUS_PAYLOAD_LEN,
   PLUS_MODEL_ID,
   PLUS_HEADER_FIELDS,
   PLUS_OFFSETS,
@@ -225,6 +225,9 @@ class AppController {
       skipBtn: $("plusAutoSkipBtn"), stopBtn: $("plusAutoStopBtn"),
     });
     this.plusAutoStartBtn = $("plusAutoStartBtn");
+    this.plusSendLiveBtn = $("plusSendLiveBtn");
+    this.plusRevertBtn = $("plusRevertBtn");
+    this.plusPendingInfo = $("plusPendingInfo");
     this.plusWatchStatus = document.getElementById("plusWatchStatus");
     this.plusStepSelect = document.getElementById("plusStepSelect");
     this.plusStepNextBtn = document.getElementById("plusStepNextBtn");
@@ -1081,6 +1084,9 @@ class AppController {
     if (isPlus) this.liveRamEnabled = false;
     // Plus tempo range is 30–240 BPM (User Guide v1.2), Play mk3 is 60–240
     this.arpTempo.min = isPlus ? "30" : "60";
+    // The Plus keeps its live tempo outside the program read-back, so the editor doesn't write it
+    this.arpTempo.disabled = isPlus;
+    this.arpTempo.title = isPlus ? "Set the tempo on the keyboard (Shift + Arp → BPM, or Tap Tempo)" : "";
 
     if (changed) {
       this.selectedSlot = 0;
@@ -1119,10 +1125,12 @@ class AppController {
     }
   }
 
-  applyPlusPayload(payload) {
+  // asRead: the payload came from the keyboard (it becomes the base for "unsent changes").
+  applyPlusPayload(payload, { asRead = true } = {}) {
     const prog = parsePlusProgram(payload);
     this.plus.program = prog;
-    this.plus.payload = payload;
+    this.plus.payload = Uint8Array.from(payload);
+    if (asRead) this.plus.base = Uint8Array.from(payload);
 
     const st = this.state;
     st.name = prog.name;
@@ -1144,6 +1152,91 @@ class AppController {
 
     this.updateUIFromState();
     this.renderPlusInspector();
+    this.updatePlusPending();
+  }
+
+  // ---- Live-slot editing ----
+  plusPendingOffsets() {
+    const { base, payload } = this.plus;
+    if (!base || !payload) return [];
+    return diffPayloads(base, payload).map(d => d.off);
+  }
+
+  updatePlusPending() {
+    if (!this.plusPendingInfo) return;
+    const offs = this.plusPendingOffsets();
+    this.plusPendingInfo.textContent = offs.length
+      ? `${offs.length} unsent change(s): ${offs.slice(0, 6).map(o => describePlusOffset(o)).join(", ")}${offs.length > 6 ? " …" : ""}`
+      : "No unsent changes.";
+    this.plusSendLiveBtn.disabled = !offs.length;
+    this.plusRevertBtn.disabled = !offs.length;
+  }
+
+  // Main editor controls changed: fold their values into the working copy.
+  plusSyncFromState() {
+    if (!this.plus.payload) return;
+    this.plus.payload = applyEditorStateToPayload(this.plus.payload, this.state);
+    this.plus.program = parsePlusProgram(this.plus.payload);
+    this.renderPlusInspector();
+    this.updatePlusPending();
+  }
+
+  // An editable cell in the Program Inspector changed.
+  plusEditCell(el) {
+    if (!this.plus.payload) return;
+    const p = Uint8Array.from(this.plus.payload);
+    if (el.dataset.nameOff) {
+      const off = +el.dataset.nameOff, len = +el.dataset.len;
+      const t = el.value.replace(/[^\x20-\x7E]/g, "").slice(0, len);
+      for (let i = 0; i < len; i++) p[off + i] = i < t.length ? t.charCodeAt(i) : 0;
+    } else {
+      const off = +el.dataset.off;
+      if (!isPlusEditableOffset(off)) return;
+      const lo = +(el.min || 0), hi = +(el.max || 127);
+      p[off] = Math.max(lo, Math.min(hi, Math.round(Number(el.value) || 0)));
+    }
+    this.applyPlusPayload(p, { asRead: false });
+  }
+
+  plusRevertEdits() {
+    if (this.plus.base) this.applyPlusPayload(this.plus.base);
+  }
+
+  async plusSendToLive() {
+    if (!this.plus.backup) { alert("Back up all slots first (Backup and Live test write)."); return; }
+    if (this.plus.watching) { alert("Stop auto-watch first."); return; }
+    const offs = this.plusPendingOffsets();
+    if (!offs.length) return;
+    const bad = offs.filter(o => !isPlusEditableOffset(o));
+    if (bad.length) { alert(`Refusing to send: not verified for writing: ${bad.map(o => `p+${o}`).join(", ")}`); return; }
+    let fresh;
+    try { fresh = await this.fetchPlusPayload(0); } catch (err) { alert(err.message); return; }
+    // Apply only the edited bytes onto what the keyboard has now, so changes made on the keyboard
+    // since the last read are kept.
+    const out = Uint8Array.from(fresh);
+    for (const o of offs) out[o] = this.plus.payload[o];
+    const changes = diffPayloads(fresh, out);
+    if (!changes.length) { this.plusWriteStatus.textContent = "The Live slot already has these values."; this.applyPlusPayload(fresh); return; }
+    const lines = changes.slice(0, 20).map(d => describePlusChange(d.off, fresh, out));
+    const fromSlot = this.plus.program?.slot ?? 0;
+    if (!confirm(`Send ${changes.length} change(s) to the MPK mini Plus LIVE slot` +
+      `${fromSlot ? ` (edited from Program ${fromSlot}; they are applied to the keyboard's current Live program)` : ""}:\n\n` +
+      lines.join("\n") + (changes.length > 20 ? `\n… and ${changes.length - 20} more` : "") +
+      `\n\nThe editor reads Live back and checks every byte. Programs 1–8 are not changed.`)) return;
+    this.plusSendLiveBtn.disabled = true;
+    try {
+      this.plusLogLine(`${this.plusTime()} SEND TO LIVE: ${changes.length} change(s): ${lines.join(" | ")}`);
+      const res = await this.writeLiveAndVerify(out, "edits");
+      this.plusWriteStatus.textContent = res.ok
+        ? `✅ Sent to Live and verified (${changes.length} change(s)). To keep them after switching programs, save on the keyboard (Shift + Home).`
+        : `❌ Read-back differs (${res.diff.length} bytes). See the log.`;
+      if (res.ok) { this.selectedSlot = 0; this.applyPlusPayload(res.actual); }
+    } catch (err) {
+      this.plusWriteStatus.textContent = `❌ ${err.message}`;
+      this.plusLogLine(`${this.plusTime()} SEND TO LIVE ERROR: ${err.message}`);
+    } finally {
+      this.updatePlusPending();
+    }
   }
 
   renderPlusInspector() {
@@ -1154,26 +1247,43 @@ class AppController {
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const badge = c => `<span class="conf-badge conf-${c}">${c}</span>`;
 
-    let html = `<p><strong>${esc(prog.name || "(no name)")}</strong> — ${this.plusSlotName(prog.slot)}</p>`;
+    const pending = new Set(this.plusPendingOffsets());
+    const pc = (off) => (pending.has(off) ? " plus-pending" : "");
+    // Editable number cell for a verified offset (changes only the working copy)
+    const num = (off, max = 127, min = 0) =>
+      `<input type="number" class="plus-cell${pc(off)}" data-off="${off}" min="${min}" max="${max}" value="${b[off]}">`;
+    const nameCell = (off, len, text) => {
+      let changed = false;
+      for (let i = 0; i < len; i++) if (pending.has(off + i)) changed = true;
+      return `<input type="text" class="plus-cell plus-cell-name${changed ? " plus-pending" : ""}" data-name-off="${off}" data-len="${len}" maxlength="${len}" value="${esc(text)}">`;
+    };
+
+    let html = `<p><strong>${esc(prog.name || "(no name)")}</strong> — ${this.plusSlotName(prog.slot)}. ` +
+      `Edit the white cells; changed cells turn yellow. Nothing is sent until you press <strong>Send to Live</strong>.</p>`;
     html += `<table><thead><tr><th>Offset</th><th>Raw</th><th>Meaning</th><th>Value</th><th></th></tr></thead><tbody>`;
     for (const f of PLUS_HEADER_FIELDS) {
       const v = b[f.off];
-      html += `<tr><td class="mono">p+${f.off}</td><td class="mono">${v} (0x${hex(v)})</td><td>${esc(f.label)}</td><td>${f.decode ? esc(f.decode(v, b)) : ""}</td><td>${badge(f.conf)}</td></tr>`;
+      const raw = isPlusEditableOffset(f.off) ? num(f.off) : `${v} (0x${hex(v)})`;
+      html += `<tr><td class="mono">p+${f.off}</td><td class="mono">${raw}</td><td>${esc(f.label)}</td><td>${f.decode ? esc(f.decode(v, b)) : ""}</td><td>${badge(f.conf)}</td></tr>`;
     }
     html += `</tbody></table>`;
 
     html += `<h4>Pads <span class="conf-badge conf-verified">verified</span> note/CC/PC · <span class="conf-badge conf-verified">verified</span> mode/toggle/colours</h4>`;
     html += `<table><thead><tr><th>Pad</th><th>Note</th><th>CC</th><th>PC</th><th>Mode</th><th>Toggle</th><th>On colour</th><th>Off colour</th></tr></thead><tbody>`;
     prog.pads.forEach((p, i) => {
+      const o = PLUS_OFFSETS.PADS_BASE + i * PLUS_OFFSETS.PAD_STRIDE;
       const mode = ["Note", "PC", "CC"][p.mode] ?? `? ${p.mode}`;
-      html += `<tr><td>${i + 1}${i < 8 ? " (A)" : " (B)"}</td><td class="mono">${p.note} ${midiNoteToName(p.note)}</td><td class="mono">${p.cc}</td><td class="mono">${p.program}</td><td>${mode}</td><td>${p.toggle ? "On" : "Off"}</td><td class="mono">${p.onColour}</td><td class="mono">${p.offColour}</td></tr>`;
+      html += `<tr><td>${i + 1}${i < 8 ? " (A)" : " (B)"}</td><td class="mono">${num(o)} ${midiNoteToName(p.note)}</td><td>${num(o + 1)}</td><td>${num(o + 2)}</td>` +
+        `<td>${num(o + 3, 2)} ${mode}</td><td>${num(o + 4, 1)} ${p.toggle ? "On" : "Off"}</td><td>${num(o + 5, 32)}</td><td>${num(o + 6, 32)}</td></tr>`;
     });
     html += `</tbody></table>`;
 
     html += `<h4>Knobs <span class="conf-badge conf-verified">verified</span></h4>`;
     html += `<table><thead><tr><th>Knob</th><th>Name</th><th>CC</th><th>Min</th><th>Max</th><th>Mode</th></tr></thead><tbody>`;
     prog.knobs.forEach((k, i) => {
-      html += `<tr><td>K${i + 1}</td><td>${esc(k.name)}</td><td class="mono">${k.cc}</td><td class="mono">${k.min}</td><td class="mono">${k.max}</td><td class="mono">${["Absolute", "Relative"][k.mode] ?? k.mode}</td></tr>`;
+      const o = PLUS_OFFSETS.KNOBS_BASE + i * PLUS_OFFSETS.KNOB_STRIDE;
+      html += `<tr><td>K${i + 1}</td><td>${nameCell(o + 4, PLUS_OFFSETS.KNOB_NAME_LEN, k.name)}</td><td>${num(o)}</td><td>${num(o + 1)}</td><td>${num(o + 2)}</td>` +
+        `<td>${num(o + 3, 1)} ${["Absolute", "Relative"][k.mode] ?? k.mode}</td></tr>`;
     });
     html += `</tbody></table>`;
     html += `<p class="plus-note">Program tail p+${PLUS_OFFSETS.TAIL}–${PLUS_OFFSETS.TAIL + 3}: <code>${prog.tail.map(hex).join(" ")}</code>. ` +
@@ -1439,7 +1549,8 @@ class AppController {
   }
 
   sendToHardwareRamIfLive() {
-    if (this.deviceModel === "plus") return; // never write to the Plus (protocol not verified)
+    // Plus: edits only change the working copy; "Send to Live" writes them (read back and verified)
+    if (this.deviceModel === "plus") { this.plusSyncFromState(); return; }
     if (!this.liveRamEnabled) return;
     try {
       const payload = serializeHardwareSysExPayload(this.state);
@@ -1529,6 +1640,11 @@ class AppController {
     this.plusBackupBtn?.addEventListener("click", () => this.backupPlusSlots());
     this.plusTestWriteBtn?.addEventListener("click", () => this.plusTestWrite());
     this.plusUndoWriteBtn?.addEventListener("click", () => this.plusUndoWrite());
+    this.plusSendLiveBtn?.addEventListener("click", () => this.plusSendToLive());
+    this.plusRevertBtn?.addEventListener("click", () => this.plusRevertEdits());
+    this.plusFields?.addEventListener("change", (e) => {
+      if (e.target.matches("input[data-off], input[data-name-off], select[data-off]")) this.plusEditCell(e.target);
+    });
     this.plusAutoStartBtn?.addEventListener("click", async () => {
       this.plusAutoStartBtn.disabled = true;
       try { await this.plusAuto.start(); } finally { this.plusAutoStartBtn.disabled = false; }

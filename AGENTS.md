@@ -11,8 +11,8 @@ A zero-dependency, browser-only Web MIDI editor for Akai keyboards, hosted on Gi
 - Forked from [sebos69/mpk-mini-play-editor](https://github.com/sebos69/mpk-mini-play-editor), which
   targets the **MPK mini Play mk3** (SysEx model `0x50`).
 - **This fork's goal: full support for the Akai MPK mini Plus** (SysEx model `0x54`), the keyboard
-  the owner actually has. Today the Plus is supported read-only, plus a guarded test write of the
-  Live slot's name (backup first, read-back verified).
+  the owner actually has. The Plus can be read (all slots) and edited in the Live slot (backup
+  first, only verified fields, read-back verified). Writing stored programs 1–8 is not implemented.
 - The Plus protocol is being reverse-engineered by observing the device's own SysEx replies.
   Every finding goes into [`PROTOCOL-PLUS.md`](PROTOCOL-PLUS.md).
 
@@ -102,7 +102,9 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
    name bytes, then reads back and compares every byte (and offers Undo). The **automatic checks**
    (`web/js/plus-autocheck.js`, owner-started, also after a backup) write one test value at a time to
    slot 0, read back, check the keyboard's MIDI or ask the owner about the screen, and restore the
-   original Live program at the end. `buildPlusLiveWrite()` refuses any slot but 0. Do not add other writes (stored slots 1–8, other commands, automatic
+   original Live program at the end. **Live editing** ("Edit and send to Live", owner-pressed, after
+   a backup) reads Live, applies only the edited bytes (all must pass `isPlusEditableOffset()`, i.e.
+   verified fields), writes slot 0 and verifies the read-back. `buildPlusLiveWrite()` refuses any slot but 0. Do not add other writes (stored slots 1–8, other commands, automatic
    writes) unless the owner explicitly asks in the current conversation. `tests/plus-sim.test.js`
    checks that nothing but identity/`0x66` reads is sent before the owner clicks, and that no write
    ever targets a stored slot.
@@ -130,5 +132,6 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
   seq p+1870 step-major).
 - Write support: format confirmed by Bitwig's extension and Afterhours, ✅ by the owner's Live
   name test and ✅ by 22 automatic checks on Live (all read back; meanings confirmed from MIDI,
-  playback and screen). Next: editing in the UI with write to Live, then stored slots (owner's call).
+  playback and screen). Live editing is implemented. Next (owner's call): write stored slots 1–8,
+  Plus preset files, a sequence editor.
   Plus preset files (`.mpkminiplus`) later.

@@ -235,6 +235,11 @@ In the live slot these produced **no byte change**:
   pass rule ignored the gate (fixed), and chord 3 shows "Maj", not "Maj7" (expectation fixed).
   p+332 = 7 did not change LEN (still ❓).
 
+- **Live editing (2026-12-13):** "Edit and send to Live" in the Program Inspector. Edits from the
+  main controls and the inspector's editable cells change a working copy. Send reads Live, applies
+  only the edited offsets (verified fields only: name, p+17 – p+55 except p+22/30/31, pads, knobs),
+  writes slot 0, and verifies the read-back. Tempo is not written (not kept in the program read-back).
+
 ### 6.1 Stored programs (all slots answer)
 
 The backup read every slot (✅ slots 3–8 answer too). Factory programs on our unit:

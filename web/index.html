@@ -347,6 +347,16 @@
         </p>
 
         <div class="plus-card plus-write-card">
+          <h3 class="plus-card-title">Edit and send to Live</h3>
+          <p class="plus-hint">Edit with the controls above or the white cells under “Decoded settings”. Edits stay on this page until you press <strong>Send to Live</strong>: the editor then reads the keyboard's Live slot, applies only the values you changed, writes it, and reads it back to check every byte. Needs a backup this session. Programs 1–8 are never written; to keep the result, save it on the keyboard (Shift + Home).</p>
+          <div class="plus-snap-row">
+            <button type="button" class="btn btn-primary" id="plusSendLiveBtn" disabled>⚡ Send to Live</button>
+            <button type="button" class="btn btn-secondary" id="plusRevertBtn" disabled>Revert edits</button>
+            <span id="plusPendingInfo" class="plus-hint">No unsent changes.</span>
+          </div>
+        </div>
+
+        <div class="plus-card plus-write-card">
           <h3 class="plus-card-title">Backup and Live test write</h3>
           <ol class="plus-steps">
             <li><strong>Back up all slots</strong>: reads Live and programs 1–8 and downloads them as one <code>.syx</code> file. Required before the test write.</li>

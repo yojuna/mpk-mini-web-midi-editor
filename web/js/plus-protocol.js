@@ -58,6 +58,51 @@ export function buildPlusLiveWrite(payload) {
   return msg;
 }
 
+// Offsets the editor may change when writing to Live: only fields verified on our device.
+// Not editable: p+0 slot, p+22 transport mode (firmware-only), p+30/31 tempo (live tempo is not kept
+// there), the tail p+328–331, p+332/333 (unknown) and the sequences (no editor for them yet).
+export function isPlusEditableOffset(off) {
+  const O = PLUS_OFFSETS;
+  if (off >= O.NAME && off < O.NAME + O.NAME_LEN) return true;
+  if (off >= 17 && off <= 55) return off !== 22 && off !== 30 && off !== 31;
+  if (off >= O.PADS_BASE && off < O.KNOBS_BASE) return true;
+  if (off >= O.KNOBS_BASE && off < O.TAIL) return true; // knob cc, min, max, mode, name
+  return false;
+}
+
+const clamp7 = (v, lo = 0, hi = 127) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
+function writeAscii(b, off, len, text) {
+  const t = String(text ?? "").replace(/[^\x20-\x7E]/g, "").slice(0, len);
+  for (let i = 0; i < len; i++) b[off + i] = i < t.length ? t.charCodeAt(i) : 0;
+}
+
+// Copy of a payload with the fields the main editor controls taken from its state object.
+export function applyEditorStateToPayload(payload, st) {
+  const O = PLUS_OFFSETS;
+  const b = Uint8Array.from(payload);
+  if (typeof st.name === "string") writeAscii(b, O.NAME, O.NAME_LEN, st.name);
+  (st.pads || []).slice(0, O.PAD_COUNT).forEach((note, i) => { b[O.PADS_BASE + i * O.PAD_STRIDE] = clamp7(note); });
+  (st.knobs || []).slice(0, O.KNOB_COUNT).forEach((k, i) => {
+    const base = O.KNOBS_BASE + i * O.KNOB_STRIDE;
+    b[base] = clamp7(k.cc); b[base + 1] = clamp7(k.min); b[base + 2] = clamp7(k.max);
+    if (typeof k.name === "string") writeAscii(b, base + 4, O.KNOB_NAME_LEN, k.name);
+  });
+  if (st.padChannel != null) b[17] = clamp7(st.padChannel, 0, 15);
+  if (st.aftertouch != null) b[18] = clamp7(st.aftertouch, 0, 2);
+  if (st.keysChannel != null) b[19] = clamp7(st.keysChannel, 0, 15);
+  if (st.octave != null) b[20] = clamp7(st.octave + 4, 0, 8);
+  if (st.transpose != null) b[21] = clamp7(st.transpose + 12, 0, 24);
+  const a = st.arp || {};
+  if (a.on != null) b[23] = a.on ? 1 : 0;
+  if (a.mode != null) b[24] = clamp7(a.mode, 0, 5);
+  if (a.timeDiv != null) b[25] = clamp7(a.timeDiv, 0, 7);
+  if (a.clock != null) b[26] = clamp7(a.clock, 0, 2);
+  if (a.latch != null) b[27] = a.latch ? 1 : 0;
+  if (a.swing != null) b[28] = clamp7(a.swing, 0, 25);
+  if (a.octave != null) b[32] = clamp7(a.octave, 0, 3);
+  return b;
+}
+
 // Copy of a payload with a new program name (p+1 … p+16, ASCII 32–126, zero padded).
 export function withPlusName(payload, name) {
   if (!/^[\x20-\x7E]{1,16}$/.test(name)) throw new Error("Name must be 1–16 plain ASCII characters");

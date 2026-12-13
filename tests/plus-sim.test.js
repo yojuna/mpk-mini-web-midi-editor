@@ -195,6 +195,24 @@ function check(name, actual, expected) {
     const liveRestored = await page.evaluate(() => window.__fake.live.slice());
     check("Auto-check restored the original Live bytes", JSON.stringify(liveRestored) === JSON.stringify(origLive), true);
 
+    // Live editing: change knob 1 CC in the inspector and arp mode in the main controls, send, verify
+    await page.click('.slot-btn[data-slot="0"]');
+    await page.waitForFunction(() => document.querySelector("#plusPendingInfo").textContent === "No unsent changes.", null, { timeout: 5000 });
+    const liveBeforeEdit = await page.evaluate(() => window.__fake.live.slice());
+    await page.fill('input[data-off="168"]', "81");
+    await page.dispatchEvent('input[data-off="168"]', "change");
+    await page.selectOption("#arpMode", "3");
+    await page.waitForFunction(() => /2 unsent change/.test(document.querySelector("#plusPendingInfo").textContent), null, { timeout: 5000 });
+    check("Pending edits listed", await page.textContent("#plusPendingInfo"), "2 unsent change(s): Arp mode, knob 1 cc");
+    await page.click("#plusSendLiveBtn");
+    await page.waitForFunction(() => /Sent to Live|❌/.test(document.querySelector("#plusWriteStatus").textContent), null, { timeout: 8000 });
+    check("Send to Live verified", (await page.textContent("#plusWriteStatus")).startsWith("✅ Sent to Live and verified (2"), true);
+    const liveAfterEdit = await page.evaluate(() => window.__fake.live.slice());
+    const editDiff = liveAfterEdit.map((v, i) => (v !== liveBeforeEdit[i] ? `p+${i}:${liveBeforeEdit[i]}->${v}` : null)).filter(Boolean);
+    check("Only the edited bytes changed on the device", editDiff, ["p+24:0->3", "p+168:70->81"]);
+    check("No pending edits after send", await page.textContent("#plusPendingInfo"), "No unsent changes.");
+    check("Tempo input disabled for the Plus", await page.isDisabled("#arpTempo"), true);
+
     const anyOtherSlot = await page.evaluate(() => window.__fake.sent.filter(b => b[4] === 0x64 && b[7] !== 0).length);
     check("No write ever targets a stored slot", anyOtherSlot, 0);
   } catch (err) {

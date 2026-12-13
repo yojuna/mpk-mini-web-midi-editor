@@ -1584,3 +1584,6 @@ body.device-plus .arp-controls-grid { grid-template-columns: repeat(4, 1fr); }
 .plus-auto-status { font-weight: 600; margin: 0.5rem 0 0.25rem; }
 .plus-auto-prompt { font-size: 1.15rem; font-weight: 600; margin: 0.25rem 0; }
 .plus-panel [hidden] { display: none !important; }
+.plus-cell { width: 4.2em; padding: 1px 3px; font-family: monospace; }
+.plus-cell-name { width: 11em; }
+input.plus-pending { background: #fff3a8; color: #222; }
