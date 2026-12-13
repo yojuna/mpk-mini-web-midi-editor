@@ -227,6 +227,7 @@ class AppController {
     this.plusAutoStartBtn = $("plusAutoStartBtn");
     this.plusSendLiveBtn = $("plusSendLiveBtn");
     this.plusRevertBtn = $("plusRevertBtn");
+    this.plusUndoSendBtn = $("plusUndoSendBtn");
     this.plusPendingInfo = $("plusPendingInfo");
     this.plusWatchStatus = document.getElementById("plusWatchStatus");
     this.plusStepSelect = document.getElementById("plusStepSelect");
@@ -1181,8 +1182,9 @@ class AppController {
     this.updatePlusPending();
   }
 
-  // An editable cell in the Program Inspector changed.
-  plusEditCell(el) {
+  // An editable cell in the Program Inspector changed. While typing ("input") only the working copy
+  // and the pending count are updated, so the cell keeps focus; on "change" the tables re-render.
+  plusEditCell(el, { render = true } = {}) {
     if (!this.plus.payload) return;
     const p = Uint8Array.from(this.plus.payload);
     if (el.dataset.nameOff) {
@@ -1193,13 +1195,40 @@ class AppController {
       const off = +el.dataset.off;
       if (!isPlusEditableOffset(off)) return;
       const lo = +(el.min || 0), hi = +(el.max || 127);
+      if (el.value === "") return; // half-typed number: wait
       p[off] = Math.max(lo, Math.min(hi, Math.round(Number(el.value) || 0)));
     }
-    this.applyPlusPayload(p, { asRead: false });
+    if (render) { this.applyPlusPayload(p, { asRead: false }); return; }
+    this.plus.payload = p;
+    this.plus.program = parsePlusProgram(p);
+    el.classList.toggle("plus-pending", true);
+    this.updatePlusPending();
   }
 
+  // Discard unsent edits: back to the program as last read from the keyboard.
   plusRevertEdits() {
+    if (document.activeElement?.matches?.(".plus-cell")) document.activeElement.blur();
     if (this.plus.base) this.applyPlusPayload(this.plus.base);
+    this.plusWriteStatus.textContent = "Unsent edits discarded.";
+  }
+
+  // Write the Live program as it was before the last "Send to Live" (verified by read-back).
+  async plusUndoLastSend() {
+    const before = this.plus.beforeSend;
+    if (!before) return;
+    if (!confirm("Write the Live slot back to how it was before your last Send to Live?")) return;
+    try {
+      const res = await this.writeLiveAndVerify(before, "undo last send");
+      this.plusWriteStatus.textContent = res.ok ? "✅ Last send undone and verified." : "❌ Undo read-back differs. See the log.";
+      if (res.ok) {
+        this.plus.beforeSend = null;
+        this.plusUndoSendBtn.disabled = true;
+        this.selectedSlot = 0;
+        this.applyPlusPayload(res.actual);
+      }
+    } catch (err) {
+      this.plusWriteStatus.textContent = `❌ ${err.message}`;
+    }
   }
 
   async plusSendToLive() {
@@ -1230,7 +1259,12 @@ class AppController {
       this.plusWriteStatus.textContent = res.ok
         ? `✅ Sent to Live and verified (${changes.length} change(s)). To keep them after switching programs, save on the keyboard (Shift + Home).`
         : `❌ Read-back differs (${res.diff.length} bytes). See the log.`;
-      if (res.ok) { this.selectedSlot = 0; this.applyPlusPayload(res.actual); }
+      if (res.ok) {
+        this.plus.beforeSend = fresh;
+        this.plusUndoSendBtn.disabled = false;
+        this.selectedSlot = 0;
+        this.applyPlusPayload(res.actual);
+      }
     } catch (err) {
       this.plusWriteStatus.textContent = `❌ ${err.message}`;
       this.plusLogLine(`${this.plusTime()} SEND TO LIVE ERROR: ${err.message}`);
@@ -1642,6 +1676,10 @@ class AppController {
     this.plusUndoWriteBtn?.addEventListener("click", () => this.plusUndoWrite());
     this.plusSendLiveBtn?.addEventListener("click", () => this.plusSendToLive());
     this.plusRevertBtn?.addEventListener("click", () => this.plusRevertEdits());
+    this.plusUndoSendBtn?.addEventListener("click", () => this.plusUndoLastSend());
+    this.plusFields?.addEventListener("input", (e) => {
+      if (e.target.matches("input[data-off], input[data-name-off]")) this.plusEditCell(e.target, { render: false });
+    });
     this.plusFields?.addEventListener("change", (e) => {
       if (e.target.matches("input[data-off], input[data-name-off], select[data-off]")) this.plusEditCell(e.target);
     });

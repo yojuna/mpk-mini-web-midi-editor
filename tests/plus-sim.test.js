@@ -213,6 +213,21 @@ function check(name, actual, expected) {
     check("No pending edits after send", await page.textContent("#plusPendingInfo"), "No unsent changes.");
     check("Tempo input disabled for the Plus", await page.isDisabled("#arpTempo"), true);
 
+    // Discard: typing alone (no blur) registers the edit; discard restores it
+    await page.fill('input[data-off="169"]', "5");
+    check("Typing enables Discard", await page.isDisabled("#plusRevertBtn"), false);
+    await page.click("#plusRevertBtn");
+    check("Discard restores the cell and clears pending", [await page.inputValue('input[data-off="169"]'), await page.textContent("#plusPendingInfo")], [String(liveAfterEdit[169]), "No unsent changes."]);
+    await page.selectOption("#arpMode", "1");
+    await page.click("#plusRevertBtn");
+    check("Discard restores main controls", await page.inputValue("#arpMode"), "3");
+
+    // Undo last send writes the pre-send Live back
+    await page.click("#plusUndoSendBtn");
+    await page.waitForFunction(() => /undone|❌/.test(document.querySelector("#plusWriteStatus").textContent), null, { timeout: 8000 });
+    const liveUndoSend = await page.evaluate(() => window.__fake.live.slice());
+    check("Undo last send restores the device", JSON.stringify(liveUndoSend) === JSON.stringify(liveBeforeEdit), true);
+
     const anyOtherSlot = await page.evaluate(() => window.__fake.sent.filter(b => b[4] === 0x64 && b[7] !== 0).length);
     check("No write ever targets a stored slot", anyOtherSlot, 0);
   } catch (err) {
