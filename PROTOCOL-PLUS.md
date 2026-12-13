@@ -102,9 +102,9 @@ lands where their layout puts it.
 | p+56 | 112 | 16 pads × 7 bytes, see 5.3 | ✅ note/CC/PC, 🔷 the rest |
 | p+168 | 160 | 8 knobs × 20 bytes, see 5.4 | ✅ CC/min/max/name, 🔷 mode |
 | p+328 | 4 | `10 00 02 09` in every program seen (used by firmware, meaning unknown) | ❓ |
-| p+332 | 2 | Unknown, zero so far (sequence length / settings?) | ❓ |
-| p+334 | 1536 | **Key sequence**: 64 steps × 8 note slots × 3 bytes `note, velocity, length?`. Step *s* slot *k* at `p+334 + ((s−1) × 8 + (k−1)) × 3`. A deleted note keeps its note number with velocity and length 0 | ✅ layout · 🟡 3rd byte = length (always 1 so far) |
-| p+1870 | 1024 | Fits the **drum sequence** (16 pads × 64 steps, 1 byte each = velocity?); layout not yet seen | 🟡 |
+| p+332 | 2 | Unknown. Not the sequence length: auto-check set p+332 = 7 and the Step Editor still showed LEN 16 | ❓ |
+| p+334 | 1536 | **Key sequence**: 64 steps × 8 note slots × 3 bytes `note, velocity, length in steps`. Step *s* slot *k* at `p+334 + ((s−1) × 8 + (k−1)) × 3`. A deleted note keeps its note number with velocity and length 0. The gate % applies to the last step of a note | ✅ (auto-check: length 1 → 125 ms, length 4 → 875 ms at 250 ms per step and gate 50%) |
+| p+1870 | 1024 | **Drum sequence**: 64 steps × 16 pads, 1 byte each = velocity (0 = no hit), **step-major**: step *s* pad *n* at `p+1870 + (s−1) × 16 + (n−1)` | ✅ (auto-check: p+1871 = 100 played pad 2 on step 1 at velocity 100; p+1872 = 90 played pad 3 at velocity 90) |
 
 The pad and knob layout was checked by rebuilding the slot 0 dump byte for byte (p+0 to p+331).
 
@@ -132,20 +132,20 @@ Values in the "Seen" column are from slots 0 / 1 / 2. "fw" = hackai-mpk program 
 | p+33 | 0x20 | 50 | **Arp gate %** (10–99), stored as the percentage | ✅ | Round 2e: arp Config Gate turned up: 68 → 79 one step at a time |
 | p+34 | 0x21 | 4 | **Note Repeat time division**, same list as p+25 (0 1/4 … 7 1/32T) | ✅ | Round 2e: Shift + Note Repeat, divisions swept 0 … 7 |
 | p+35 | 0x22 | 0 | **Note Repeat on/off** | ✅ | Note Repeat on: 0 → 1 |
-| p+36 | 0x23 | 0 | **CV source** 0–19 (20 values: Keyboard, Key Seq, MIDI 1–16, Pads, Drum Seq; order assumed) | ✅ values · 🟡 names | Round 2e: swept 0 → 19 |
+| p+36 | 0x23 | 0 | **CV source** 0–19 (20 values: Keyboard, Key Seq, MIDI 1–16, Pads, Drum Seq; order assumed) | ✅ values · ✅ 18 = Pads (auto-check) | Round 2e: swept 0 → 19 |
 | p+37 | 0x24 | 0 | **CV note priority** 0–2 = Low, High, Last | ✅ values · 🟡 names | Round 2e: 0 → 2 |
 | p+38 | 0x25 | 0 | **CV gate mode** 0 Normal, 1 Legato | ✅ | Round 2e: 0 ↔ 1 |
 | p+39 | 0x26 | 0 | **CV mod source**: 0 VEL (key velocity), 1 WHL (mod wheel). Firmware 1.1.3 offers only these two (the guide lists a third, sequence velocity) | ✅ | Round 2f: only VEL and WHL on screen, 0 ↔ 1 |
 | p+40 | 0x27 | 2 | CV pitch-bend range in semitones? | 🟡 | Round 2e: 2 → 5 → 2 |
-| p+41 | 0x28 | 2 | **CV clock-in division** 0–11 = x4, x2, 1, /1.5 … /48 (2 = 1) | ✅ values · 🟡 names | Round 2e: swept 0 → 11 |
-| p+42 | 0x29 | 6 | **CV clock-out division** 0–11 = 1, 1/2, 1/4 … 24p, 48p (6 = 1/16) | ✅ values · 🟡 names | Round 2e: swept 0 → 11 |
+| p+41 | 0x28 | 2 | **CV clock-in division** 0–11 = x4, x2, 1, /1.5 … /48 (2 = 1) | ✅ values · ✅ 5 = /3 (auto-check) | Round 2e: swept 0 → 11 |
+| p+42 | 0x29 | 6 | **CV clock-out division** 0–11 = 1, 1/2, 1/4 … 24p, 48p (6 = 1/16) | ✅ values · ✅ 9 = 1/32t (auto-check) | Round 2e: swept 0 → 11 |
 | p+43 | 0x2A | 0 | **Scales on/off** | ✅ | Scales on: 0 → 1 |
 | p+44 | 0x2B | 0 | **Scale/chord key** 0–11 = C … B | ✅ | Round 2e: Key swept 0 → 11 |
-| p+45 | 0x2C | 1 | **Scale type** 0–15 (16 scales; names assumed in the guide's order, 1 = Major) | ✅ values · 🟡 names | Round 2e: swept 0 → 15 |
+| p+45 | 0x2C | 1 | **Scale type** 0–15 (16 scales; names assumed in the guide's order, 1 = Major) | ✅ values · ✅ 6 = Dorian (auto-check) · 🟡 other names | Round 2e: swept 0 → 15 |
 | p+46 | 0x2D | 0 | **Scales Non-S**: 0 Ignore, 1 Transpose | ✅ values · 🟡 names | Round 2f: Non-S toggled 0 ↔ 1 twice |
 | p+47 | 0x2E | 1 / 0 | **Chords on/off** | ✅ | Round 2f: Chords button 0 → 1 (C4 played C–E–G), → 0 (C4 alone) |
-| p+48 | 0x2F | 0 | **Chord type** 0–5 = 1-3-5, +7, +7+9, Maj7, Min7, Dom7 | ✅ values · 🟡 names | Round 2e: swept 0 → 5 |
-| p+49 | 0x30 | 0 | **Chord inversion** 0–3 = None, 1st, 2nd, 3rd | ✅ values · 🟡 names | Round 2e: swept 0 → 3 |
+| p+48 | 0x2F | 0 | **Chord type** 0–5 = 1-3-5, +7, +7+9, Maj7, Min7, Dom7 | ✅ values · ✅ 3 shows "Maj" (Maj7) · 🟡 other names | Round 2e: swept 0 → 5; auto-check: 3 → screen "Maj" |
+| p+49 | 0x30 | 0 | **Chord inversion** 0–3 = None, 1st, 2nd, 3rd | ✅ (auto-check: 2 → "2nd") | Round 2e: swept 0 → 3 |
 | p+50 | 0x31 | 2 | **Joystick X-axis mode** 0 Pitch, 1 1CC, 2 2CC | ✅ (0 by elimination) | Round 2e: menu 2 → 0 → 1 → 2; event stream with 2: left and right both send CC 12 rising 0 → 127 from the centre |
 | p+51 | 0x32 | 12 | **Joystick X CC 1** | ✅ byte · 🟡 which direction | Round 2e: 12 → 14 → 12; X sends CC 12 |
 | p+52 | 0x33 | 12 | **Joystick X CC 2** | ✅ byte · 🟡 which direction | Round 2e: 12 → 15 → 12 |
@@ -179,7 +179,7 @@ Knob *n* (1–8) starts at `p+168 + (n−1) × 20`.
 | +0 | CC number | 70 … 77 | ✅ |
 | +1 | Minimum (LoVal) | 0 | ✅ (round 2e) |
 | +2 | Maximum (HiVal) | 127 | ✅ (round 2e) |
-| +3 | Mode 0 Absolute, 1 Relative | 0 | ✅ (round 2e: knob 1 0 → 1 → 0) |
+| +3 | Mode 0 Absolute, 1 Relative | 0 | ✅ (round 2e: knob 1 0 → 1 → 0). Relative sends **1 per step clockwise, 127 per step anticlockwise** (auto-check) |
 | +4 … +19 | Name, ASCII, zero-padded | "QLINK1"… in MPC, "Knob1"… in AbletonLive | ✅ |
 
 ### 5.5 Not stored in the program, or not seen changing
@@ -223,6 +223,17 @@ In the live slot these produced **no byte change**:
   length-1 and a length-4 note), drum layout (one byte at p+1871, decided by which pad's note plays,
   then confirmed with pad 3), screen checks for scale/chord/inversion/CV names, and a probe of p+332.
   The original Live program is restored and verified at the end.
+
+- ✅ **Automatic checks run on the owner's keyboard (2026-12-13):** all 22 writes read back
+  byte-for-byte and the original Live program was restored and verified. Confirmed from the
+  keyboard's own MIDI: pad note (`99 29`), pad channel (`92 24`), pad mode 2 = CC (`B9 14`), pad mode
+  1 = PC (`C9 05`), pad aftertouch 1 = Channel (`D9`), keys channel (`94`), octave +1 (lowest key →
+  60), transpose +2 (lowest key → 50), knob CC (`B0 50`), knob Relative (1 / 127), joystick X/Y 1CC
+  (`B0 14`, `B0 15`). From playback: note length in steps, drum layout step-major, velocity bytes.
+  From the screen: scale 6 Dorian, chord 3 "Maj", inversion 2 "2nd", CV source 18 Pads, IDiv 5 "/3",
+  0Div 9 "1/32t". Two first-run "fails" were mistakes in the test, not the map: the length test's
+  pass rule ignored the gate (fixed), and chord 3 shows "Maj", not "Maj7" (expectation fixed).
+  p+332 = 7 did not change LEN (still ❓).
 
 ### 6.1 Stored programs (all slots answer)
 

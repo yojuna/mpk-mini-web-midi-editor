@@ -119,16 +119,23 @@ export const PLUS_AUTO_CHECKS = [
       p.set([64, 100, 4], KEY_SLOT(5, 1)); // step 5: E4, length 4
     },
     prompt: () => "Press Seq Play/Stop. Let it play until the editor says it has enough, then press Seq Play/Stop again.",
+    // The gate applies to the last step only, so length L lasts (L - 1 + gate) steps. Measure the step
+    // from the onsets (E4 starts 4 steps after C4) and check E4 lasts 3 steps longer than C4.
+    // First run (owner, 2026-12-13): C4 125 ms, E4 875 ms at 250 ms/step: exactly 3 steps longer.
     analyse: (notes) => {
-      const dur = (n) => {
+      const span = (n) => {
         const on = notes.find(e => e.on && e.note === n);
         const off = on && notes.find(e => !e.on && e.note === n && e.t > on.t);
-        return off ? off.t - on.t : null;
+        return on && off ? { on: on.t, dur: off.t - on.t } : null;
       };
-      const d60 = dur(60), d64 = dur(64);
-      if (d60 == null || d64 == null) return { pass: false, detail: `missing notes (C4 ${d60 ?? "–"} ms, E4 ${d64 ?? "–"} ms)` };
-      const ratio = d64 / d60;
-      return { pass: ratio > 2.5 && ratio < 6, detail: `C4 (length 1) ${Math.round(d60)} ms, E4 (length 4) ${Math.round(d64)} ms, ratio ${ratio.toFixed(2)}` };
+      const a = span(60), b = span(64);
+      if (!a || !b) return { pass: false, detail: `missing notes (C4 ${a ? Math.round(a.dur) : "–"} ms, E4 ${b ? Math.round(b.dur) : "–"} ms)` };
+      const step = (b.on - a.on) / 4;
+      const extraSteps = (b.dur - a.dur) / step;
+      return {
+        pass: Math.abs(extraSteps - 3) < 0.4,
+        detail: `step ${Math.round(step)} ms; C4 (length 1) ${Math.round(a.dur)} ms, E4 (length 4) ${Math.round(b.dur)} ms = ${extraSteps.toFixed(2)} steps longer (expected 3)`,
+      };
     },
   },
   {
@@ -171,7 +178,7 @@ export const PLUS_AUTO_CHECKS = [
     id: "chord-name", title: "Chord type 3 (p+48)", kind: "screen",
     mutate: (p) => { p[48] = 3; },
     prompt: () => "Hold Shift and press Chords. Look at the chord Type.",
-    expected: "Maj7",
+    expected: "Maj (= Maj7; the screen shortens it)",
   },
   {
     id: "inversion-name", title: "Chord inversion 2 (p+49)", kind: "screen",

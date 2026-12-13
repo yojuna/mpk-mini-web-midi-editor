@@ -31,7 +31,8 @@ Every parameter and value list from Akai's User Guide v1.2: [`docs/reference/use
 - Read a program: `F0 47 7F 54 66 00 01 <slot> F7` → `F0 47 7F 54 67 16 4E <2894-byte payload> F7`.
   Slot 0 = live state (RAM), slots 1–8 = stored programs.
 - Payload = slot byte + the firmware's 331-byte program + 2 unknown bytes + the key sequence
-  (p+334, 64 steps × 8 notes × 3 bytes) + 1024 bytes that fit the drum sequence (p+1870).
+  (p+334, 64 steps × 8 notes × 3 bytes: note, velocity, length) + the drum sequence (p+1870,
+  64 steps × 16 pads velocity bytes, step-major).
   Our offset `p+N` = hackai-mpk's program offset `N − 1`.
 - Default map (program 1 "MPC"): keys ch 1; pads notes 36–51 on ch 10 (CC 16–31, PC 0–15);
   knobs CC 70–77; mod wheel CC 1; transport CC 115–119; sustain CC 64.
@@ -125,9 +126,9 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
 
 - Mostly done (round 2e): arp, note repeat, scales/chords, global menu, pad and knob fields, CV
   (p+36 – p+42) and joystick (p+50 – p+55; swapped compared with hackai-mpk). Still open: tempo/BPM
-  storage (not in the read-back), p+332/333, the drum sequence layout (p+1870), and the key
-  sequence's third byte (length?).
-- Write support: format confirmed by Bitwig's extension and Afterhours, and ✅ by the owner's Live
-  name test (read-back matched, screen updated, undo worked). Next: owner-approved automatic
-  verification of fields on Live (write, read back, check the MIDI output), then stored slots.
+  storage (not in the read-back) and p+332/333. Sequencer layout verified (key seq p+334, drum
+  seq p+1870 step-major).
+- Write support: format confirmed by Bitwig's extension and Afterhours, ✅ by the owner's Live
+  name test and ✅ by 22 automatic checks on Live (all read back; meanings confirmed from MIDI,
+  playback and screen). Next: editing in the UI with write to Live, then stored slots (owner's call).
   Plus preset files (`.mpkminiplus`) later.

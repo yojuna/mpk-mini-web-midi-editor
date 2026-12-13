@@ -88,9 +88,9 @@ export const PLUS_OFFSETS = {
   PADS_BASE: 56, PAD_STRIDE: 7, PAD_COUNT: 16,
   KNOBS_BASE: 168, KNOB_STRIDE: 20, KNOB_COUNT: 8, KNOB_NAME_LEN: 16,
   TAIL: 328,
-  // After the 331-byte program (round 2f): 2 unknown bytes, the key sequence
-  // (64 steps × 8 note slots × 3 bytes: note, velocity, length?) and 1024 bytes that fit the
-  // drum sequence (16 pads × 64 steps, layout not yet seen).
+  // After the 331-byte program: 2 unknown bytes, the key sequence (64 steps × 8 note slots × 3 bytes:
+  // note, velocity, length in steps) and the drum sequence (64 steps × 16 pads, 1 velocity byte each,
+  // step-major: p+1870 + (step-1)*16 + (pad-1)). Verified by the auto-checks, 2026-12-13.
   SEQ_HEADER: 332, KEY_SEQ: 334, KEY_STEPS: 64, KEY_SLOTS: 8, KEY_SLOT_BYTES: 3,
   DRUM_SEQ: 1870, DRUM_SEQ_LEN: 1024,
 };
@@ -155,6 +155,7 @@ export const PLUS_KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", 
 export const PLUS_SCALES = ["Chromatic", "Major", "Melodic minor", "Harmonic minor", "Major pentatonic",
   "Minor pentatonic", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian", "Locrian", "Blues",
   "Flamenco", "Hungarian", "Whole tone"];
+// Guide order; value 3 shows as "Maj" on the screen (auto-check 2026-12-13).
 export const PLUS_CHORD_TYPES = ["1-3-5", "+7", "+7+9", "Maj7", "Min7", "Dom7"];
 export const PLUS_INVERSIONS = ["None", "1st", "2nd", "3rd"];
 // CV source: 20 values seen (0–19). Order assumed from the guide: Keyboard, Key Sequence, MIDI 1–16, Pads, Drum Sequencer.
@@ -334,9 +335,12 @@ export function describePlusOffset(off) {
   if (off >= O.KEY_SEQ && off < O.DRUM_SEQ) {
     const rel = off - O.KEY_SEQ;
     const slot = Math.floor(rel / O.KEY_SLOT_BYTES);
-    const field = ["note", "velocity", "length?"][rel % O.KEY_SLOT_BYTES];
+    const field = ["note", "velocity", "length (steps)"][rel % O.KEY_SLOT_BYTES];
     return `key seq step ${Math.floor(slot / O.KEY_SLOTS) + 1} slot ${(slot % O.KEY_SLOTS) + 1} ${field}`;
   }
-  if (off >= O.DRUM_SEQ && off < O.DRUM_SEQ + O.DRUM_SEQ_LEN) return `drum seq? byte ${off - O.DRUM_SEQ}`;
+  if (off >= O.DRUM_SEQ && off < O.DRUM_SEQ + O.DRUM_SEQ_LEN) {
+    const rel = off - O.DRUM_SEQ;
+    return `drum seq step ${Math.floor(rel / 16) + 1} pad ${(rel % 16) + 1} velocity`;
+  }
   return "beyond the known payload";
 }
