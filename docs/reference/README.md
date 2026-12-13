@@ -33,7 +33,8 @@ To keep a local copy of the official PDFs, put them in [`manuals/`](manuals/) (P
 
 | Source | URL | Notes |
 |---|---|---|
-| Bitwig official extension | https://github.com/bitwig/bitwig-extensions/tree/main/src/main/java/com/bitwig/extensions/controllers/akai/mpkminiplus | Port names per OS, expected identity reply `F0 7E 7F 06 02 47 54 00 19 00 …`, knobs CC 70, transport |
+| Bitwig official extension (MIT) | https://github.com/bitwig/bitwig-extensions/tree/main/src/main/java/com/bitwig/extensions/controllers/akai/mpkminiplus @ `35a3bc3` | Identity check, and a **full program write to the live slot** (`0x64`, 2894 bytes) that decodes cleanly with our map. See [`other-implementations.md`](other-implementations.md) |
+| Afterhours (Apache-2.0) | https://github.com/Desperado/afterhours-oss/blob/main/web/mpk-plus-display.js @ `788d1b6` | Read-modify-write of the live program name with read-back verification on real hardware. See [`other-implementations.md`](other-implementations.md) |
 | Universal Controller Script (FL Studio, GPL-3.0) | https://github.com/MaddyGuthridge/Universal-Controller-Script/blob/main/src/devices/akai/plus/mpk_mini_plus.py @ `b020e83` | Identity reply match, pad CCs 16–31 and PCs 0–15, joystick CCs 2/3/12/13, transport CCs 115–119 |
 | Ableton Live 12 MIDI remote script `MPK_mini_Plus` | https://github.com/gluon/AbletonLive12_MIDIRemoteScripts/tree/main/MPK_mini_Plus | `identity_response_id_bytes = (71, 84, 0, 25)`, USB ids |
 | FL Studio scripts | https://github.com/abigailwillow/fl-studio-akai-mpk-mini-plus, https://github.com/FabulousCodingFox/MpkMiniPlus-FlStudio | Control maps |

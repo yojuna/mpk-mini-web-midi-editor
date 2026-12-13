@@ -196,13 +196,17 @@ In the live slot these produced **no byte change**:
 
 ## 6. Writing a program
 
-**Not tested and not implemented.** The Play mk3 writes with command `0x64`. The Plus probably uses
-the same command with the 2894-byte payload, but sending a bad payload to the keyboard's memory
-could corrupt a program. Rules until reading is fully mapped:
+**Not implemented in this editor yet; format confirmed by two other projects** (see
+[`docs/reference/other-implementations.md`](docs/reference/other-implementations.md)):
 
-- The editor never sends anything to a Plus except the identity request and `0x66` read requests.
-- Before testing writes: save raw dumps of all programs (the editor has a "Save raw dump (.syx)"
-  button) so they can be restored. Test on slot 0 (live) first, never on a stored program first.
+- Write = `F0 47 7F 54 64 16 4E <slot> <2893 bytes> F7`, i.e. a read reply with byte 4 changed from
+  `0x67` to `0x64`. Slot 0 = live RAM. Bitwig's official extension sends this to slot 0 on every
+  connect; Afterhours uses it to change the live program name and verifies by reading back.
+- Planned method (same as Afterhours): read the slot, change only verified fields, write the whole
+  message back, wait ~200 ms, read again and require an exact byte match. Back up all slots as
+  `.syx` first. Live slot first; stored slots (1–8) only after that works.
+- Until the owner asks for a write test, the editor still sends only the identity request and
+  `0x66` reads.
 
 ## 7. Method: the change tracker
 

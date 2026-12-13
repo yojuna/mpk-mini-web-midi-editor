@@ -70,6 +70,7 @@ Every parameter and value list from Akai's User Guide v1.2: [`docs/reference/use
 | `PROTOCOL.md` | Play mk3 protocol (original project) |
 | `docs/reference/` | External sources index, device summary, User Guide v1.2 extraction, notes on hackai-mpk firmware analysis. Official PDFs in `docs/reference/manuals/` |
 | `tests/plus-sim.test.js` | Headless test: fake Web MIDI replaying real dumps from `tests/fixtures/plus-dumps.json` |
+| `tests/plus-reference.test.js` | Checks the byte map against Bitwig's program write (`tests/fixtures/bitwig-program.json`) |
 | `quickstart.txt`, `akai.txt` | Leftovers from the original project (Play mk3 editor guide text, a stub) |
 
 ## Commands
@@ -82,6 +83,7 @@ python3 -m http.server 8000 --directory web
 ```bash
 # Test Plus mode against the simulated keyboard (needs Playwright + Chromium)
 node tests/plus-sim.test.js
+node tests/plus-reference.test.js
 ```
 
 ```bash
@@ -120,4 +122,6 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
   storage (not in the read-back), p+332/333, the drum sequence layout (p+1870), and the key
   sequence's third byte (length?).
 - Confirm slots 3–8 answer and match program names on the keyboard.
-- Later: write support (after reading is fully mapped and dumps are backed up), Plus preset files.
+- Write support: format confirmed by Bitwig's extension and Afterhours
+  (`docs/reference/other-implementations.md`); implement read-modify-write + read-back, live slot first.
+  Plus preset files (`.mpkminiplus`) later.
