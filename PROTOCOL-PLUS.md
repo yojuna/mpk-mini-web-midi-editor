@@ -239,6 +239,8 @@ In the live slot these produced **no byte change**:
   main controls and the inspector's editable cells change a working copy. Send reads Live, applies
   only the edited offsets (verified fields only: name, p+17 – p+55 except p+22/30/31, pads, knobs),
   writes slot 0, and verifies the read-back. Tempo is not written (not kept in the program read-back).
+  ✅ First use on the owner's keyboard (2026-12-13): knob 1 CC → 80 and pad 1 note → 40 sent to Live,
+  verified, and confirmed on the keyboard's screen.
 
 ### 6.1 Stored programs (all slots answer)
 
