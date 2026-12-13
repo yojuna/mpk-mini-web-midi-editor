@@ -124,7 +124,7 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
   (p+36 – p+42) and joystick (p+50 – p+55; swapped compared with hackai-mpk). Still open: tempo/BPM
   storage (not in the read-back), p+332/333, the drum sequence layout (p+1870), and the key
   sequence's third byte (length?).
-- Confirm slots 3–8 answer and match program names on the keyboard.
-- Write support: format confirmed by Bitwig's extension and Afterhours
-  (`docs/reference/other-implementations.md`); implement read-modify-write + read-back, live slot first.
+- Write support: format confirmed by Bitwig's extension and Afterhours, and ✅ by the owner's Live
+  name test (read-back matched, screen updated, undo worked). Next: owner-approved automatic
+  verification of fields on Live (write, read back, check the MIDI output), then stored slots.
   Plus preset files (`.mpkminiplus`) later.

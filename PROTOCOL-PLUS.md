@@ -209,7 +209,30 @@ In the live slot these produced **no byte change**:
   "Backup and Live test write". *Back up all slots* reads slots 0–8 and saves them as one `.syx`
   (9 read replies). *Write name to Live* (enabled only after a backup) reads Live, changes only
   p+1 – p+16, writes slot 0, waits 300 ms, reads Live back and compares all 2,894 bytes. *Undo*
-  writes the pre-test Live program back the same way. Result: ❓ until the owner reports it.
+  writes the pre-test Live program back the same way.
+- ✅ **First write on the owner's keyboard (2026-12-13, firmware 1.1.3):** backup of all 9 slots
+  (file sha256 `63bd5601…c87360`, 26,118 bytes), then Live name "MPC" → "WRITE TEST" (p+1 – p+10):
+  read-back matched all 2,894 bytes and the screen showed `PGM1: WRITE TEST`; the keyboard behaved as
+  before. Undo wrote the original back: read-back matched and the screen showed `PGM1: MPC` again.
+  So the write format, slot 0 = live RAM, and read-back verification all work on our device.
+
+### 6.1 Stored programs (all slots answer)
+
+The backup read every slot (✅ slots 3–8 answer too). Factory programs on our unit:
+
+| Slot | Name | Pads | Notes |
+|---|---|---|---|
+| 1 | MPC | 36–51 | |
+| 2 | AbletonLive | 36–51 | |
+| 3 | LogicProX | 36–51 | |
+| 4 | FLStudio20 | 37–53 (non-sequential order) | |
+| 5 | Garageband | 36–51 | |
+| 6 | Chromatic | 36–51 | |
+| 7 | MajorPads | 48–74 (major scale) | |
+| 8 | MinorPads | 48–74 (minor scale) | |
+
+All have pads on channel 10 and empty sequences. Program bytes (p+0 – p+331) are in
+`tests/fixtures/plus-dumps.json`.
 
 ## 7. Method: the change tracker
 
