@@ -50,6 +50,7 @@ the **MPK mini Play mk3**. That mode still works: plug in a Play mk3 and the pag
 | **Edit the Live program** | Change values on the page, press **Send to Live**. The editor applies only the values you changed, writes the Live slot, reads it back and checks every one of the 2,894 bytes. |
 | **Undo** | **Discard unsent edits** before sending; **Undo last send** writes back the Live program exactly as it was before. |
 | **Back up** | One `.syx` file with Live and programs 1–8, exactly as the keyboard sent them. |
+| **Compare** | Read all slots and compare every byte with your original programs (as first read, before any write) or with a backup file. Shows unsaved changes in Live too. |
 | **Check the decoding** | 22 automatic checks: the editor writes one test value to Live, then confirms its meaning from the MIDI the keyboard sends or from what you see on its screen, and restores your program at the end. |
 | **Find unknown settings** | Auto-watch reads the Live slot twice a second and logs every byte that changes while you use the keyboard, with decoded values. |
 | **Monitor MIDI** | Every note, CC, pitch bend, aftertouch and SysEx message, decoded and in hex. The on-screen pads and keys light up as you play. |
@@ -67,7 +68,7 @@ the **MPK mini Play mk3**. That mode still works: plug in a Play mk3 and the pag
 
 | Action | Sends to the keyboard |
 |---|---|
-| Connect, select a program, Get Device, Auto-watch, Back up | Read requests only (`0x66`). Nothing changes. |
+| Connect, select a program, Get Device, Auto-watch, Back up, Compare | Read requests only (`0x66`). Nothing changes. |
 | **Send to Live** | One write to the **Live slot** (RAM). Needs a backup this session. Only fields marked *verified* can be edited. Read back and compared byte by byte. |
 | **Undo last send** | Writes back the Live program as it was before your last send, then checks it. |
 | **Live test write** / **Undo** | Changes only the Live program's 16-byte name, then checks it. |
@@ -145,6 +146,8 @@ To throw away edits you haven't sent, click **Discard unsent edits**.
 ### 5. Keep or undo the result
 
 - **Undo:** click **↩ Undo last send**. The Live program before your last send is written back and checked.
+- **Check:** **🔍 Compare with the original programs** confirms that programs 1–8 are unchanged and lists
+  anything in Live that differs from its stored program.
 - **Keep:** the Live slot is the keyboard's working memory. It is lost when you select another program or
   switch the keyboard off. To store it in one of the keyboard's programs, save it on the keyboard
   (Shift + Home, as described in Akai's User Guide).
@@ -183,6 +186,14 @@ for the Plus because the keyboard does not report its live tempo.
 - **Backup and Live test write:** the backup (see [step 3](#3-back-up-all-slots)), and a minimal write test
   that changes only the Live program's name (type a name, *Write name to Live*, then *Undo*). It was the first
   proof that writing works.
+- **Compare with the original programs:** reads Live and programs 1–8 and compares all 2,894 bytes of each
+  with the programs as first read from the owner's keyboard before this editor wrote anything (these match
+  Akai's factory programs), or with a backup `.syx` you pick. Each difference is listed with its decoded
+  meaning. Live is also compared with the stored program of the same name, which shows changes made on the
+  keyboard that haven't been saved. Read only.
+
+  <p align="center"><img src="docs/screenshots/plus-compare.png" alt="Compare with the original programs" width="900"></p>
+
 - **Raw bytes:** the first 340 bytes of the program in hex.
 
 ### Automatic checks

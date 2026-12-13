@@ -377,6 +377,17 @@
         </div>
 
         <div class="plus-card plus-write-card">
+          <h3 class="plus-card-title">Compare with the original programs</h3>
+          <p class="plus-hint">Reads Live and programs 1–8 (read only, nothing is sent) and compares every byte with your programs as first read from this keyboard, before this editor wrote anything (they match Akai's factory programs). Or compare with a backup file you saved. Live is also compared with the stored program it came from, which shows unsaved changes.</p>
+          <div class="plus-snap-row">
+            <button type="button" class="btn btn-primary" id="plusCompareRefBtn">🔍 Compare with original programs</button>
+            <button type="button" class="btn btn-secondary" id="plusCompareFileBtn">📂 Compare with a backup file…</button>
+            <input type="file" id="plusCompareFile" accept=".syx,application/octet-stream" hidden>
+          </div>
+          <pre class="plus-compare-result" id="plusCompareResult" hidden></pre>
+        </div>
+
+        <div class="plus-card plus-write-card">
           <h3 class="plus-card-title">Automatic checks (Live slot only)</h3>
           <p class="plus-hint">Needs a backup first. For each check the editor writes one test value to the Live slot, reads it back, then tells you what to press or look at and checks the result itself. Your original Live program is written back at the end (or when you press Stop). Programs 1–8 are never written.</p>
           <div class="plus-snap-row">

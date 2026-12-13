@@ -65,6 +65,7 @@ Every parameter and value list from Akai's User Guide v1.2: [`docs/reference/use
 | `web/js/midi.js` | Web MIDI manager: port auto-select, identity request, Play mk3 and Plus SysEx requests |
 | `web/js/plus-protocol.js` | **MPK mini Plus protocol**: message builders, payload parser, field table with confidence levels, diff helpers |
 | `web/js/plus-autocheck.js` | Automatic checks: write a test value to Live, read back, confirm from MIDI or the screen, restore |
+| `web/js/plus-reference-programs.js` | The owner's programs 1–8 as first read (before any write); used by Compare |
 | `web/js/protocol.js` | Play mk3 protocol and `.mpkminiplaymk3` file codec (original project) |
 | `web/js/factory-presets.js` | Play mk3 factory presets (base64) |
 | `web/css/app.css` | Styles; Plus mode rules are at the end (`body.device-plus …`) |

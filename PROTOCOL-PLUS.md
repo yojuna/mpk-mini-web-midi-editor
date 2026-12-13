@@ -260,6 +260,12 @@ The backup read every slot (✅ slots 3–8 answer too). Factory programs on our
 All have pads on channel 10 and empty sequences. Program bytes (p+0 – p+331) are in
 `tests/fixtures/plus-dumps.json`.
 
+All eight share the same settings except p+18 (pad aftertouch: MPC Poly, the others Channel) and
+p+22 (Tprt: On only in AbletonLive). Slots 1–2 were dumped on the first day, slots 3–8 in the backup
+taken before the first write; the editor has never written slots 1–8. The editor's **Compare with
+the original programs** button (`web/js/plus-reference-programs.js`) reads all slots and diffs them
+against these bytes.
+
 ## 7. Method: the change tracker
 
 Each finding above came from the same loop:

@@ -1597,3 +1597,15 @@ input.plus-pending { background: #fff3a8; color: #222; }
   box-shadow: none;
   filter: grayscale(0.6);
 }
+
+.plus-compare-result {
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  background: var(--bg-input, #0d0e12);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  max-height: 22rem;
+  overflow: auto;
+}

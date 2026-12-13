@@ -175,6 +175,37 @@ function check(name, actual, expected) {
     const liveUndoSend = await page.evaluate(() => window.__fake.live.slice());
     check("Undo last send restores the device", JSON.stringify(liveUndoSend) === JSON.stringify(liveBeforeEdit), true);
 
+    // Clicking from a main control or a cell into another cell keeps what is typed there
+    await page.click('.slot-btn[data-slot="0"]');
+    await page.waitForFunction(() => document.querySelector("#plusPendingInfo").textContent === "No unsent changes.");
+    await page.click(".knob-cc-input >> nth=1");
+    await page.keyboard.press("Control+A"); await page.keyboard.type("90");
+    await page.click('input[data-off="63"]');
+    await page.keyboard.press("Control+A"); await page.keyboard.type("44");
+    await page.click('input[data-off="64"]');
+    await page.keyboard.press("Control+A"); await page.keyboard.type("33");
+    await page.click("#plusPendingInfo");
+    await page.waitForTimeout(100);
+    check("Typing after clicking between controls and cells is kept",
+      [await page.textContent("#plusPendingInfo"), await page.inputValue('input[data-off="63"]'), await page.inputValue('input[data-off="64"]')],
+      ["3 unsent change(s): pad 2 note, pad 2 cc, knob 2 cc", "44", "33"]);
+    await page.click("#plusRevertBtn");
+
+    // Compare with the original programs (read only)
+    const writesBeforeCompare = await page.evaluate(() => window.__fake.sent.filter(b => b[4] === 0x64).length);
+    await page.click("#plusCompareRefBtn");
+    await page.waitForFunction(() => /identical to|differ from|failed/.test(document.querySelector("#plusCompareResult").textContent), null, { timeout: 15000 });
+    const cmp = await page.textContent("#plusCompareResult");
+    check("Compare: stored programs identical to the originals", cmp.includes("All 8 stored programs are identical"), true);
+    check("Compare: Live's unsaved changes vs program 1 listed (octave)", /unsaved changes compared with program 1[\s\S]*p\+20/.test(cmp), true);
+    // Compare with the backup file: change program 4 in the fake first
+    await page.evaluate(() => { window.__p4 = true; });
+    await page.setInputFiles("#plusCompareFile", { name: "backup.syx", mimeType: "application/octet-stream", buffer: bkBytes });
+    await page.waitForFunction(() => /backup\.syx|failed/.test(document.querySelector("#plusCompareResult").textContent) && /identical to|differ from|failed/.test(document.querySelector("#plusCompareResult").textContent), null, { timeout: 15000 });
+    const cmpFile = await page.textContent("#plusCompareResult");
+    check("Compare with file: program 4 change found", /Program 4 "FLStudio20": 1 byte\(s\) differ[\s\S]*p\+20/.test(cmpFile) && cmpFile.includes("1 stored program(s) differ"), true);
+    check("Compare sends no writes", await page.evaluate(() => window.__fake.sent.filter(b => b[4] === 0x64).length), writesBeforeCompare);
+
     const anyOtherSlot = await page.evaluate(() => window.__fake.sent.filter(b => b[4] === 0x64 && b[7] !== 0).length);
     check("No write ever targets a stored slot", anyOtherSlot, 0);
   } catch (err) {

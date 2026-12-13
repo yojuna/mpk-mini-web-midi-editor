@@ -60,12 +60,15 @@ const scale = Number(process.argv[2] || 2);
     await page.click("#plusSendLiveBtn");
     await page.waitForFunction(() => !document.querySelector("#plusUndoSendBtn").disabled, null, { timeout: 8000 });
     await shot("backup", ".plus-write-card >> nth=1");
+    await page.click("#plusCompareRefBtn");
+    await page.waitForFunction(() => /identical to|differ from/.test(document.querySelector("#plusCompareResult").textContent), null, { timeout: 15000 });
+    await shot("compare", ".plus-write-card >> nth=2");
 
     // Automatic checks: first prompt
     await page.click("#plusAutoStartBtn");
     await page.waitForFunction(() => document.querySelector("#plusAutoPrompt").textContent.length > 0, null, { timeout: 8000 });
     await page.waitForTimeout(300);
-    await shot("autocheck", ".plus-write-card >> nth=2");
+    await shot("autocheck", ".plus-write-card >> nth=3");
     await page.click("#plusAutoStopBtn");
     await page.waitForFunction(() => document.querySelector("#plusSnapLog").value.includes("original Live program restored"), null, { timeout: 8000 });
 

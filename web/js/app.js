@@ -19,6 +19,7 @@ import {
 } from "./protocol.js";
 import { MidiManager, AudioPreview } from "./midi.js";
 import { PlusAutoCheck } from "./plus-autocheck.js";
+import { PLUS_REFERENCE_PROGRAMS } from "./plus-reference-programs.js";
 import { isPlusEditableOffset, applyEditorStateToPayload, buildPlusLiveWrite, withPlusName, PLUS_PAYLOAD_LEN,
   PLUS_MODEL_ID,
   PLUS_HEADER_FIELDS,
@@ -212,6 +213,10 @@ class AppController {
     this.plusWatchBtn = document.getElementById("plusWatchBtn");
     this.plusSaveLogBtn = document.getElementById("plusSaveLogBtn");
     this.plusBackupBtn = document.getElementById("plusBackupBtn");
+    this.plusCompareRefBtn = document.getElementById("plusCompareRefBtn");
+    this.plusCompareFileBtn = document.getElementById("plusCompareFileBtn");
+    this.plusCompareFile = document.getElementById("plusCompareFile");
+    this.plusCompareResult = document.getElementById("plusCompareResult");
     this.plusBackupStatus = document.getElementById("plusBackupStatus");
     this.plusTestName = document.getElementById("plusTestName");
     this.plusTestWriteBtn = document.getElementById("plusTestWriteBtn");
@@ -1152,7 +1157,7 @@ class AppController {
     if (prog.padAftertouch <= 2) st.aftertouch = prog.padAftertouch;
 
     this.updateUIFromState();
-    this.renderPlusInspector();
+    this.refreshPlusInspector();
     this.updatePlusPending();
   }
 
@@ -1178,7 +1183,7 @@ class AppController {
     if (!this.plus.payload) return;
     this.plus.payload = applyEditorStateToPayload(this.plus.payload, this.state);
     this.plus.program = parsePlusProgram(this.plus.payload);
-    this.renderPlusInspector();
+    this.refreshPlusInspector();
     this.updatePlusPending();
   }
 
@@ -1273,6 +1278,48 @@ class AppController {
     }
   }
 
+  // Re-render the inspector after the current event, unless the user is in one of its cells
+  // (or just clicked into one): then update the cells in place, so the focused cell isn't replaced
+  // and what is typed into it isn't lost. The full render follows when focus leaves the cells.
+  refreshPlusInspector() {
+    clearTimeout(this.plus.renderTimer);
+    this.plus.renderTimer = setTimeout(() => {
+      if (document.activeElement?.matches?.("#plusFields .plus-cell")) {
+        this.updatePlusCellsInPlace();
+        this.plus.renderDeferred = true;
+      } else {
+        this.plus.renderDeferred = false;
+        this.renderPlusInspector();
+      }
+    }, 0);
+  }
+
+  updatePlusCellsInPlace() {
+    const b = this.plus.payload;
+    if (!b || !this.plusFields) return;
+    const pending = new Set(this.plusPendingOffsets());
+    const active = document.activeElement;
+    this.plusFields.querySelectorAll("input[data-off]").forEach(el => {
+      const off = +el.dataset.off;
+      if (el !== active) el.value = b[off];
+      el.classList.toggle("plus-pending", pending.has(off));
+    });
+    this.plusFields.querySelectorAll("input[data-name-off]").forEach(el => {
+      const off = +el.dataset.nameOff, len = +el.dataset.len;
+      let text = "", changed = false;
+      for (let i = 0; i < len; i++) {
+        if (pending.has(off + i)) changed = true;
+        if (b[off + i]) text += String.fromCharCode(b[off + i]);
+      }
+      if (el !== active) el.value = text;
+      el.classList.toggle("plus-pending", changed);
+    });
+    this.plusFields.querySelectorAll("td[data-dec]").forEach(td => {
+      const f = PLUS_HEADER_FIELDS.find(x => x.off === +td.dataset.dec);
+      try { td.textContent = f?.decode ? f.decode(b[f.off], b) : ""; } catch (_) { /* keep */ }
+    });
+  }
+
   renderPlusInspector() {
     const prog = this.plus.program;
     if (!prog || !this.plusFields) return;
@@ -1298,7 +1345,7 @@ class AppController {
     for (const f of PLUS_HEADER_FIELDS) {
       const v = b[f.off];
       const raw = isPlusEditableOffset(f.off) ? num(f.off) : `${v} (0x${hex(v)})`;
-      html += `<tr><td class="mono">p+${f.off}</td><td class="mono">${raw}</td><td>${esc(f.label)}</td><td>${f.decode ? esc(f.decode(v, b)) : ""}</td><td>${badge(f.conf)}</td></tr>`;
+      html += `<tr><td class="mono">p+${f.off}</td><td class="mono">${raw}</td><td>${esc(f.label)}</td><td data-dec="${f.off}">${f.decode ? esc(f.decode(v, b)) : ""}</td><td>${badge(f.conf)}</td></tr>`;
     }
     html += `</tbody></table>`;
 
@@ -1444,6 +1491,90 @@ class AppController {
   }
 
   // Read Live and programs 1–8, keep them, and download them as one .syx (9 read replies back to back).
+  // Split a .syx file (a backup or a single dump) into program payloads by slot: { slot: Uint8Array }
+  parsePlusBackupFile(bytes) {
+    const out = {};
+    for (let i = 0; i < bytes.length; i++) {
+      if (bytes[i] !== 0xF0) continue;
+      const end = bytes.indexOf(0xF7, i);
+      if (end < 0) break;
+      const m = bytes.subarray(i, end + 1);
+      if (m.length === PLUS_PAYLOAD_LEN + 8 && m[1] === 0x47 && m[3] === 0x54 && (m[4] === 0x67 || m[4] === 0x64)) {
+        out[m[7]] = Uint8Array.from(m.subarray(7, 7 + PLUS_PAYLOAD_LEN));
+      }
+      i = end;
+    }
+    if (!Object.keys(out).length) throw new Error("no MPK mini Plus programs found in this file");
+    return out;
+  }
+
+  // Read Live and programs 1-8 (read only) and compare them with a reference: the original programs
+  // (ref = null) or the payloads from a backup file. Lists every differing byte, decoded.
+  async plusCompareSlots(ref, refName = "the original programs (first read, before any write)") {
+    if (this.plus.watching) { alert("Stop auto-watch first."); return; }
+    if (!ref) {
+      ref = {};
+      for (const [slot, hex] of Object.entries(PLUS_REFERENCE_PROGRAMS)) {
+        const b = new Uint8Array(PLUS_PAYLOAD_LEN);
+        hex.split(" ").forEach((h, i) => { b[i] = parseInt(h, 16); });
+        ref[slot] = b;
+      }
+    }
+    const out = this.plusCompareResult;
+    out.hidden = false;
+    this.plusCompareRefBtn.disabled = this.plusCompareFileBtn.disabled = true;
+    const lines = [`Compared with ${refName}:`];
+    let changed = 0;
+    const describe = (a, b) => {
+      const d = diffPayloads(a, b).map(x => x.off).filter(o => o !== 0);
+      if (d.length > 12) {
+        const shown = d.slice(0, 12).map(o => "    " + describePlusChange(o, a, b));
+        return [...shown, `    … and ${d.length - 12} more bytes (p+${d[12]} – p+${d[d.length - 1]})`];
+      }
+      return d.map(o => "    " + describePlusChange(o, a, b));
+    };
+    try {
+      const now = {};
+      for (let slot = 0; slot <= 8; slot++) {
+        out.textContent = `Reading ${this.plusSlotName(slot)}…`;
+        const p = await this.fetchPlusPayload(slot);
+        if (p.length !== PLUS_PAYLOAD_LEN || p[0] !== slot) throw new Error(`${this.plusSlotName(slot)}: unexpected reply`);
+        now[slot] = Uint8Array.from(p);
+      }
+      for (let slot = 1; slot <= 8; slot++) {
+        const name = parsePlusProgram(now[slot]).name;
+        if (!ref[slot]) { lines.push(`  Program ${slot} "${name}": not in the reference, not compared`); continue; }
+        const d = describe(ref[slot], now[slot]);
+        if (!d.length) lines.push(`  ✅ Program ${slot} "${name}": identical (all ${PLUS_PAYLOAD_LEN} bytes)`);
+        else { changed++; lines.push(`  ⚠️ Program ${slot} "${name}": ${d.length > 12 ? "many" : d.length} byte(s) differ`, ...d); }
+      }
+      if (ref[0]) {
+        const d = describe(ref[0], now[0]);
+        lines.push(d.length ? `  ℹ️ Live differs from the file's Live:` : `  ✅ Live: identical to the file's Live`, ...d);
+      }
+      // Live against the stored program with the same name (unsaved changes on the keyboard)
+      const liveName = parsePlusProgram(now[0]).name;
+      const src = [1, 2, 3, 4, 5, 6, 7, 8].find(s => parsePlusProgram(now[s]).name === liveName);
+      if (src) {
+        const d = describe(now[src], now[0]);
+        lines.push(d.length
+          ? `  ℹ️ Live "${liveName}" has unsaved changes compared with program ${src}:`
+          : `  ✅ Live "${liveName}": same as program ${src} (no unsaved changes)`, ...d);
+      } else {
+        lines.push(`  ℹ️ Live "${liveName}": no stored program has this name`);
+      }
+      lines.push(changed
+        ? `${changed} stored program(s) differ from ${refName}.`
+        : `All 8 stored programs are identical to ${refName}.`);
+      out.textContent = lines.join("\n");
+      lines.forEach(l => this.plusLogLine(`${this.plusTime()} COMPARE: ${l.trim()}`));
+    } catch (err) {
+      out.textContent = `❌ Compare failed: ${err.message}`;
+    } finally {
+      this.plusCompareRefBtn.disabled = this.plusCompareFileBtn.disabled = false;
+    }
+  }
+
   async backupPlusSlots() {
     if (this.plus.watching) { alert("Stop auto-watch first."); return; }
     this.plusBackupBtn.disabled = true;
@@ -1672,6 +1803,19 @@ class AppController {
     this.plusWatchBtn?.addEventListener("click", () => this.togglePlusWatch());
     this.plusSaveLogBtn?.addEventListener("click", () => this.savePlusLog());
     this.plusBackupBtn?.addEventListener("click", () => this.backupPlusSlots());
+    this.plusCompareRefBtn?.addEventListener("click", () => this.plusCompareSlots(null));
+    this.plusCompareFileBtn?.addEventListener("click", () => this.plusCompareFile.click());
+    this.plusCompareFile?.addEventListener("change", async (e) => {
+      const f = e.target.files?.[0];
+      e.target.value = "";
+      if (!f) return;
+      try {
+        await this.plusCompareSlots(this.parsePlusBackupFile(new Uint8Array(await f.arrayBuffer())), f.name);
+      } catch (err) {
+        this.plusCompareResult.hidden = false;
+        this.plusCompareResult.textContent = `❌ ${f.name}: ${err.message}`;
+      }
+    });
     this.plusTestWriteBtn?.addEventListener("click", () => this.plusTestWrite());
     this.plusUndoWriteBtn?.addEventListener("click", () => this.plusUndoWrite());
     this.plusSendLiveBtn?.addEventListener("click", () => this.plusSendToLive());
@@ -1679,6 +1823,14 @@ class AppController {
     this.plusUndoSendBtn?.addEventListener("click", () => this.plusUndoLastSend());
     this.plusFields?.addEventListener("input", (e) => {
       if (e.target.matches("input[data-off], input[data-name-off]")) this.plusEditCell(e.target, { render: false });
+    });
+    this.plusFields?.addEventListener("focusout", () => {
+      setTimeout(() => {
+        if (this.plus.renderDeferred && !document.activeElement?.matches?.("#plusFields .plus-cell")) {
+          this.plus.renderDeferred = false;
+          this.renderPlusInspector();
+        }
+      }, 0);
     });
     this.plusFields?.addEventListener("change", (e) => {
       if (e.target.matches("input[data-off], input[data-name-off], select[data-off]")) this.plusEditCell(e.target);

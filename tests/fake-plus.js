@@ -43,8 +43,9 @@ function fakeMidi(payloads) {
         reply([0xF0, 0x7E, 0x7F, 0x06, 0x02, 0x47, 0x54, 0x00, 0x19, 0x00, 0x01, 0x01, 0x03, 0x00, 0, 0, 0, 0, 0x54, 0x45, 0x53, 0x54, 0x00, 0xF7]);
       } else if (bytes[1] === 0x47 && bytes[3] === 0x54 && bytes[4] === 0x66) {
         // Slots 3-8 have no real fixture: answer with slot 1's program and the right slot byte
-        const p = bytes[7] === 0 ? window.__fake.live
+        let p = bytes[7] === 0 ? window.__fake.live
           : payloads[String(bytes[7])] || (bytes[7] <= 8 ? [bytes[7], ...payloads["1"].slice(1)] : null);
+        if (p && bytes[7] === 4 && window.__p4) { p = p.slice(); p[20] = 6; } // test: program 4 changed
         if (p) reply([0xF0, 0x47, 0x7F, 0x54, 0x67, (p.length >> 7) & 0x7F, p.length & 0x7F, ...p, 0xF7]);
       } else if (bytes[1] === 0x47 && bytes[3] === 0x54 && bytes[4] === 0x64 && bytes[7] === 0) {
         window.__fake.live = bytes.slice(7, -1); // write to Live (RAM)
