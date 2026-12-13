@@ -210,7 +210,7 @@ TRANS Off/On, T.DIV, KEYS 0–8 (notes on the current step), CHAN C1–C16.
 - Knobs with Shift edit sequence parameters at any time.
 - The arpeggiator and the sequencers can't be used together while in Step Edit or Live Seq mode.
 
-⇒ **This is very likely what the 2562 bytes after the 331-byte program hold.** The editor saves
+⇒ ✅ **Confirmed (round 2f): the key sequence is at p+334** (24 bytes per step: 8 × note, velocity, length?); the drum sequence most likely fills p+1870 – p+2893. The editor saves
 "all settings" including sequences in the program, and Get/Send Program moves whole programs.
 A test: record a short sequence, snapshot, and see which of p+332 … p+2893 change.
 

@@ -1160,7 +1160,8 @@ class AppController {
     });
     html += `</tbody></table>`;
     html += `<p class="plus-note">Program tail p+${PLUS_OFFSETS.TAIL}–${PLUS_OFFSETS.TAIL + 3}: <code>${prog.tail.map(hex).join(" ")}</code>. ` +
-      `Bytes after the 331-byte program (p+332 onwards) ${prog.tailNonZero ? "<strong>contain non-zero data</strong> (new! please save a dump)" : "are all zeros"}.</p>`;
+      `Key sequence: ${prog.keySequence.length ? `${prog.keySequence.length} notes in ${new Set(prog.keySequence.map(n => n.step)).size} steps (first: step ${prog.keySequence[0].step} ${midiNoteToName(prog.keySequence[0].note)} vel ${prog.keySequence[0].velocity})` : "empty"}. ` +
+      `Drum sequence area (p+1870 onwards): ${prog.drumSequenceNonZero ? "<strong>contains data</strong>" : "empty"}.</p>`;
     this.plusFields.innerHTML = html;
 
     // Hex view of the interesting region, highlighting bytes changed by the last snapshot

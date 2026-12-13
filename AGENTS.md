@@ -30,8 +30,8 @@ Every parameter and value list from Akai's User Guide v1.2: [`docs/reference/use
 - Identity: request `F0 7E 7F 06 01 F7` → reply `F0 7E 7F 06 02 47 54 00 19 00 01 01 03 00 …`.
 - Read a program: `F0 47 7F 54 66 00 01 <slot> F7` → `F0 47 7F 54 67 16 4E <2894-byte payload> F7`.
   Slot 0 = live state (RAM), slots 1–8 = stored programs.
-- Payload = slot byte + the firmware's 331-byte program + 2562 bytes (zeros so far; very likely the
-  key and drum sequences).
+- Payload = slot byte + the firmware's 331-byte program + 2 unknown bytes + the key sequence
+  (p+334, 64 steps × 8 notes × 3 bytes) + 1024 bytes that fit the drum sequence (p+1870).
   Our offset `p+N` = hackai-mpk's program offset `N − 1`.
 - Default map (program 1 "MPC"): keys ch 1; pads notes 36–51 on ch 10 (CC 16–31, PC 0–15);
   knobs CC 70–77; mod wheel CC 1; transport CC 115–119; sustain CC 64.
@@ -117,6 +117,7 @@ No build step, no npm dependencies. Keep it that way: plain ES modules, no frame
 
 - Mostly done (round 2e): arp, note repeat, scales/chords, global menu, pad and knob fields, CV
   (p+36 – p+42) and joystick (p+50 – p+55; swapped compared with hackai-mpk). Still open: tempo/BPM
-  storage, chords on/off, Non-S (p+46/p+47?), some value names, and the 2562 bytes after the program.
+  storage (not in the read-back), p+332/333, the drum sequence layout (p+1870), and the key
+  sequence's third byte (length?).
 - Confirm slots 3–8 answer and match program names on the keyboard.
 - Later: write support (after reading is fully mapped and dumps are backed up), Plus preset files.

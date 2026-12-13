@@ -65,6 +65,11 @@ export const PLUS_OFFSETS = {
   PADS_BASE: 56, PAD_STRIDE: 7, PAD_COUNT: 16,
   KNOBS_BASE: 168, KNOB_STRIDE: 20, KNOB_COUNT: 8, KNOB_NAME_LEN: 16,
   TAIL: 328,
+  // After the 331-byte program (round 2f): 2 unknown bytes, the key sequence
+  // (64 steps × 8 note slots × 3 bytes: note, velocity, length?) and 1024 bytes that fit the
+  // drum sequence (16 pads × 64 steps, layout not yet seen).
+  SEQ_HEADER: 332, KEY_SEQ: 334, KEY_STEPS: 64, KEY_SLOTS: 8, KEY_SLOT_BYTES: 3,
+  DRUM_SEQ: 1870, DRUM_SEQ_LEN: 1024,
 };
 
 // Confidence: "verified" (proven by a controlled change on our device),
@@ -87,8 +92,8 @@ export const PLUS_HEADER_FIELDS = [
   { off: 27, label: "Arp latch", conf: "verified", decode: onOff },
   { off: 28, label: "Arp swing (stored as % − 50)", conf: "verified", decode: v => `${50 + v}%` },
   { off: 29, label: "Tap tempo taps, 2–4 (Global menu Taps)", conf: "verified" },
-  { off: 30, label: "Tempo BPM, high 7 bits", conf: "firmware" },
-  { off: 31, label: "Tempo BPM, low 7 bits", conf: "firmware", decode: (v, b) => `${(b[30] << 7) | v} BPM` },
+  { off: 30, label: "Stored tempo BPM, high 7 bits (the live tempo is not kept here)", conf: "firmware" },
+  { off: 31, label: "Stored tempo BPM, low 7 bits", conf: "firmware", decode: (v, b) => `${(b[30] << 7) | v} BPM` },
   { off: 32, label: "Arp octave range (0 = 1 octave)", conf: "verified", decode: v => `${v + 1} oct` },
   { off: 33, label: "Arp gate % (10–99)", conf: "verified", decode: v => `${v}%` },
   { off: 34, label: "Note Repeat time division", conf: "verified", decode: v => PLUS_TIME_DIVISIONS[v] ?? `? ${v}` },
@@ -98,15 +103,15 @@ export const PLUS_HEADER_FIELDS = [
   { off: 36, label: "CV source (Src)", conf: "verified", decode: v => PLUS_CV_SOURCES[v] ?? `? ${v}` },
   { off: 37, label: "CV note priority (Order)", conf: "verified", decode: v => ["Low", "High", "Last"][v] ?? `? ${v}` },
   { off: 38, label: "CV gate mode", conf: "verified", decode: v => ["Normal", "Legato"][v] ?? `? ${v}` },
-  { off: 39, label: "CV mod source", conf: "likely", decode: v => ["Key velocity", "Mod wheel", "Sequence velocity"][v] ?? `? ${v}` },
+  { off: 39, label: "CV mod source (VEL / WHL; fw 1.1.3 offers only these two)", conf: "verified", decode: v => ["Key velocity", "Mod wheel"][v] ?? `? ${v}` },
   { off: 40, label: "CV pitch-bend range (semitones)", conf: "likely", decode: v => `${v} st?` },
   { off: 41, label: "CV clock in division (IDiv)", conf: "verified", decode: v => PLUS_CV_IN_DIVS[v] ?? `? ${v}` },
   { off: 42, label: "CV clock out division (0Div)", conf: "verified", decode: v => PLUS_CV_OUT_DIVS[v] ?? `? ${v}` },
   { off: 43, label: "Scales on/off", conf: "verified", decode: onOff },
   { off: 44, label: "Scale/chord key (root)", conf: "verified", decode: v => PLUS_KEYS[v] ?? `? ${v}` },
   { off: 45, label: "Scale type (shared with chords)", conf: "verified", decode: v => PLUS_SCALES[v] ?? `? ${v}` },
-  { off: 46, label: "Scale/chord setup [3] (Non-S or chords on?)", conf: "unknown" },
-  { off: 47, label: "Scale/chord setup [4] (Non-S or chords on?)", conf: "unknown" },
+  { off: 46, label: "Scales Non-S (non-scale notes)", conf: "verified", decode: v => ["Ignore", "Transpose"][v] ?? `? ${v}` },
+  { off: 47, label: "Chords on/off", conf: "verified", decode: onOff },
   { off: 48, label: "Chord type", conf: "verified", decode: v => PLUS_CHORD_TYPES[v] ?? `? ${v}` },
   { off: 49, label: "Chord inversion", conf: "verified", decode: v => PLUS_INVERSIONS[v] ?? `? ${v}` },
   { off: 50, label: "Joystick X-axis mode", conf: "verified", decode: v => PLUS_JOY_MODES[v] ?? `? ${v}` },
@@ -199,6 +204,8 @@ export function parsePlusProgram(payload) {
     padAftertouch: b[18],
     tail: Array.from(b.slice(O.TAIL, O.TAIL + 4)),
     tailNonZero: b.slice(O.TAIL + 4).some(x => x !== 0),
+    keySequence: parseKeySequence(b),
+    drumSequenceNonZero: b.slice(O.DRUM_SEQ, O.DRUM_SEQ + O.DRUM_SEQ_LEN).some(x => x !== 0),
     raw: b,
   };
 }
@@ -258,6 +265,21 @@ export const PLUS_WATCH_STEPS = [
   "Shift + knob turn",
 ];
 
+// Key sequence: list of { step (1-64), slot (1-8), note, velocity, length } for slots with velocity > 0.
+// A deleted note keeps its note number with velocity and length 0.
+export function parseKeySequence(b) {
+  const O = PLUS_OFFSETS;
+  const notes = [];
+  for (let s = 0; s < O.KEY_STEPS; s++) {
+    for (let k = 0; k < O.KEY_SLOTS; k++) {
+      const i = O.KEY_SEQ + (s * O.KEY_SLOTS + k) * O.KEY_SLOT_BYTES;
+      if (i + 2 >= b.length) return notes;
+      if (b[i + 1] > 0) notes.push({ step: s + 1, slot: k + 1, note: b[i], velocity: b[i + 1], length: b[i + 2] });
+    }
+  }
+  return notes;
+}
+
 export function describePlusOffset(off) {
   const O = PLUS_OFFSETS;
   if (off === 0) return "slot";
@@ -276,5 +298,13 @@ export function describePlusOffset(off) {
     return `knob ${Math.floor(rel / O.KNOB_STRIDE) + 1} ${field}`;
   }
   if (off >= O.TAIL && off < O.TAIL + 4) return `program tail[${off - O.TAIL}] (unknown)`;
-  return "after the 331-byte program (sequencer?)";
+  if (off === O.SEQ_HEADER || off === O.SEQ_HEADER + 1) return `sequencer header? [${off - O.SEQ_HEADER}]`;
+  if (off >= O.KEY_SEQ && off < O.DRUM_SEQ) {
+    const rel = off - O.KEY_SEQ;
+    const slot = Math.floor(rel / O.KEY_SLOT_BYTES);
+    const field = ["note", "velocity", "length?"][rel % O.KEY_SLOT_BYTES];
+    return `key seq step ${Math.floor(slot / O.KEY_SLOTS) + 1} slot ${(slot % O.KEY_SLOTS) + 1} ${field}`;
+  }
+  if (off >= O.DRUM_SEQ && off < O.DRUM_SEQ + O.DRUM_SEQ_LEN) return `drum seq? byte ${off - O.DRUM_SEQ}`;
+  return "beyond the known payload";
 }

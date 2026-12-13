@@ -47,7 +47,7 @@ Linux also lists `Midi Through Port-0` first. The editor skips it. [ours] [daw]
 
 - 8 stored programs + the live state (slot 0). Factory order: `MPC`, `AbletonLive`, `LogicProX`,
   `FLStudio20`, `Garageband`, `Chromatic`, `MajorPads`, `MinorPads`. [hackai]
-- Program = 331 bytes; SysEx payload = slot + program + 2562 bytes (unknown, zeros so far). [ours] [hackai]
+- Program = 331 bytes; SysEx payload = slot + program + 2562 bytes: 2 unknown, key sequence at p+334 (64 steps × 8 notes × 3 bytes, verified), 1024 bytes at p+1870 that fit the drum sequence. [ours] [hackai]
 - Read: `F0 47 7F 54 66 00 01 <slot> F7` → `F0 47 7F 54 67 16 4E <2894 bytes> F7`. [ours]
 - Each program also holds a key sequence (64 steps × up to 8 notes, velocity + length) and a drum
   sequence (16 pads × 64 steps): probably the 2562 bytes after the program. [akai UG p14–25]

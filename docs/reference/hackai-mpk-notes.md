@@ -39,7 +39,7 @@ pads at p+56, knobs at p+168, tail at p+328) land exactly where their layout put
 
 They state **there are no unused bytes** in the program.
 Our payload is 2894 bytes = 1 (slot) + 331 (program) + **2562 more**. Their docs don't cover the
-2562 bytes; they're all zeros in our dumps (sequencer data is a guess).
+2562 bytes. Our round 2f showed they hold the sequencer data: key sequence from p+334 (see PROTOCOL-PLUS.md).
 
 ## Pad record (7 bytes), from the pad edit menu
 

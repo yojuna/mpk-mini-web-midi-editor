@@ -102,7 +102,9 @@ lands where their layout puts it.
 | p+56 | 112 | 16 pads × 7 bytes, see 5.3 | ✅ note/CC/PC, 🔷 the rest |
 | p+168 | 160 | 8 knobs × 20 bytes, see 5.4 | ✅ CC/min/max/name, 🔷 mode |
 | p+328 | 4 | `10 00 02 09` in every program seen (used by firmware, meaning unknown) | ❓ |
-| p+332 | 2562 | All zeros in our dumps. Not part of the 331-byte program. Very likely the **key and drum sequences**: the User Guide says programs hold a 64-step key sequence (up to 8 notes per step, with velocity and length) and a 16-pad × 64-step drum sequence | 🟡 |
+| p+332 | 2 | Unknown, zero so far (sequence length / settings?) | ❓ |
+| p+334 | 1536 | **Key sequence**: 64 steps × 8 note slots × 3 bytes `note, velocity, length?`. Step *s* slot *k* at `p+334 + ((s−1) × 8 + (k−1)) × 3`. A deleted note keeps its note number with velocity and length 0 | ✅ layout · 🟡 3rd byte = length (always 1 so far) |
+| p+1870 | 1024 | Fits the **drum sequence** (16 pads × 64 steps, 1 byte each = velocity?); layout not yet seen | 🟡 |
 
 The pad and knob layout was checked by rebuilding the slot 0 dump byte for byte (p+0 to p+331).
 
@@ -133,15 +135,15 @@ Values in the "Seen" column are from slots 0 / 1 / 2. "fw" = hackai-mpk program 
 | p+36 | 0x23 | 0 | **CV source** 0–19 (20 values: Keyboard, Key Seq, MIDI 1–16, Pads, Drum Seq; order assumed) | ✅ values · 🟡 names | Round 2e: swept 0 → 19 |
 | p+37 | 0x24 | 0 | **CV note priority** 0–2 = Low, High, Last | ✅ values · 🟡 names | Round 2e: 0 → 2 |
 | p+38 | 0x25 | 0 | **CV gate mode** 0 Normal, 1 Legato | ✅ | Round 2e: 0 ↔ 1 |
-| p+39 | 0x26 | 0 | CV mod source (0 Key vel, 1 Mod wheel, 2 Seq vel?) | 🟡 | Round 2e: only 0 ↔ 1 seen |
+| p+39 | 0x26 | 0 | **CV mod source**: 0 VEL (key velocity), 1 WHL (mod wheel). Firmware 1.1.3 offers only these two (the guide lists a third, sequence velocity) | ✅ | Round 2f: only VEL and WHL on screen, 0 ↔ 1 |
 | p+40 | 0x27 | 2 | CV pitch-bend range in semitones? | 🟡 | Round 2e: 2 → 5 → 2 |
 | p+41 | 0x28 | 2 | **CV clock-in division** 0–11 = x4, x2, 1, /1.5 … /48 (2 = 1) | ✅ values · 🟡 names | Round 2e: swept 0 → 11 |
 | p+42 | 0x29 | 6 | **CV clock-out division** 0–11 = 1, 1/2, 1/4 … 24p, 48p (6 = 1/16) | ✅ values · 🟡 names | Round 2e: swept 0 → 11 |
 | p+43 | 0x2A | 0 | **Scales on/off** | ✅ | Scales on: 0 → 1 |
 | p+44 | 0x2B | 0 | **Scale/chord key** 0–11 = C … B | ✅ | Round 2e: Key swept 0 → 11 |
 | p+45 | 0x2C | 1 | **Scale type** 0–15 (16 scales; names assumed in the guide's order, 1 = Major) | ✅ values · 🟡 names | Round 2e: swept 0 → 15 |
-| p+46 | 0x2D | 0 | Scale/chord setup: Non-S? chords on? | ❓ | Not changed by anything in round 2e |
-| p+47 | 0x2E | 1 / 0 | Scale/chord setup: Non-S? chords on? | ❓ | Was 1 in the live slot after button testing |
+| p+46 | 0x2D | 0 | **Scales Non-S**: 0 Ignore, 1 Transpose | ✅ values · 🟡 names | Round 2f: Non-S toggled 0 ↔ 1 twice |
+| p+47 | 0x2E | 1 / 0 | **Chords on/off** | ✅ | Round 2f: Chords button 0 → 1 (C4 played C–E–G), → 0 (C4 alone) |
 | p+48 | 0x2F | 0 | **Chord type** 0–5 = 1-3-5, +7, +7+9, Maj7, Min7, Dom7 | ✅ values · 🟡 names | Round 2e: swept 0 → 5 |
 | p+49 | 0x30 | 0 | **Chord inversion** 0–3 = None, 1st, 2nd, 3rd | ✅ values · 🟡 names | Round 2e: swept 0 → 3 |
 | p+50 | 0x31 | 2 | **Joystick X-axis mode** 0 Pitch, 1 1CC, 2 2CC | ✅ (0 by elimination) | Round 2e: menu 2 → 0 → 1 → 2; event stream with 2: left and right both send CC 12 rising 0 → 127 from the centre |
@@ -161,7 +163,7 @@ the keyboard's pad edit menu (SHIFT + PROG SELECT, then hit the pad), per hackai
 | +0 | `Note#` | MIDI note | 36 … 51 | ✅ |
 | +1 | `CC#` | CC number | 16 … 31 | ✅ (matches DAW scripts) |
 | +2 | `PC#` | Program change | 0 … 15 | ✅ |
-| +3 | `PMode` | 0 Note, 1 PC, 2 CC (order from the guide) | 0 | ✅ values 0–2 · 🔷 order |
+| +3 | `PMode` | 0 Note, 1 PC, 2 CC | 0 | ✅ (round 2f: screen showed Note, PC, CC for 0, 1, 2) |
 | +4 | `Toggl` | Toggle Off / On | 0 | ✅ |
 | +5 | `On C` | Colour when hit, palette 0–32 | 19 in MPC, 18 in AbletonLive | ✅ |
 | +6 | `Off C` | Colour at rest, palette 0–32 | 1 in MPC, 6 in AbletonLive | ✅ |
@@ -185,9 +187,12 @@ Knob *n* (1–8) starts at `p+168 + (n−1) × 20`.
 In the live slot these produced **no byte change**:
 
 - **Bank A/B.** This is just which bank is active. Expected.
-- **Tap Tempo.** The tempo lives at p+30/p+31, so tapping should change it. Retest with the arp running.
-- **Chords** on/off. The chord setup lives in p+43 – p+49; retest after picking a chord type.
-- **Pad channel.** It lives at p+17 (Global menu, SHIFT + STOP). Retest, confirming the value with the encoder press.
+- **Tempo.** ✅ Round 2f: arp Config BPM set to 140 and Tap Tempo to 201 on screen, and **no byte in
+  slot 0 changed**. The live tempo is kept outside the program read-back. p+30/p+31 (120 in every dump)
+  is the program's stored tempo per the firmware analysis; when it is loaded or written is untested.
+- **Full Level.** Not stored.
+- (Earlier "Chords on/off" and "Pad channel" non-results were testing mistakes: both are now
+  verified, at p+47 and p+17.)
 
 ## 6. Writing a program
 
@@ -270,6 +275,15 @@ Shift + knob 1 changed p+25 (the shared arp/sequencer time division). Full Level
 changed nothing (not stored in the program).
 **No byte changed** for: arp Config BPM, Tap Tempo, chords Mode on/off. Either the tempo and chord
 mode are kept outside the program, or the change did not register; to recheck.
+
+*Round 2f (2026-12-13), remaining checks:* Chords button → p+47 ✅ (the event stream confirmed a
+C–E–G chord from C4 when on). Non-S → p+46 ✅. PMode 0/1/2 = Note/PC/CC ✅ by screen names. CV Mod
+→ p+39, only VEL/WHL exist ✅. BPM 140 and tap tempo 201 changed nothing (tempo not in the read-back).
+**Sequencer:** entering notes in the step editor wrote 3-byte groups `note, velocity, 1` from p+334.
+Step 2 started at p+358 and step 3 at p+382 (24 bytes = 8 notes × 3 per step); step 16 at p+694 =
+334 + 15 × 24. Deleting zeroed velocity and the third byte but kept the note number; Shift + Full
+Level cleared 152 bytes that way. 64 × 24 = 1536 bytes ends at p+1869, and the remaining 1024 bytes
+(p+1870 – p+2893) match 16 pads × 64 steps.
 
 Test protocol from now on: name shortcut keys by the **labels printed on the keyboard** (or Akai's
 names, lowest key = C3). Centring the octave (Oct− + Oct+ together, p+20 = 4) is still good practice
