@@ -1609,3 +1609,18 @@ input.plus-pending { background: #fff3a8; color: #222; }
   max-height: 22rem;
   overflow: auto;
 }
+
+/* Link to the visualiser page */
+.visualiser-link {
+  margin-left: 1rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fff;
+  text-decoration: none;
+  background: linear-gradient(135deg, #2b9fff, #a64dff);
+  box-shadow: 0 0 14px rgba(122, 92, 255, 0.4);
+  white-space: nowrap;
+}
+.visualiser-link:hover { filter: brightness(1.15); }

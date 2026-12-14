@@ -1,7 +1,7 @@
 // Takes the README screenshots of MPK mini Plus mode against the simulated keyboard
 // (tests/fake-plus.js, real dumps from the owner's keyboard). Nothing touches real hardware.
 //
-// Run:  node tools/take-screenshots.js [scale]     (writes docs/screenshots/plus-*.png)
+// Run:  node tools/take-screenshots.js [scale]     (writes docs/screenshots/plus-*.png and visualiser-*.png)
 
 const { chromium } = require("playwright");
 const path = require("path");
@@ -13,7 +13,7 @@ const scale = Number(process.argv[2] || 2);
 (async () => {
   await new Promise(r => server.listen(0, r));
   const url = `http://localhost:${server.address().port}/`;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: scale });
   page.on("dialog", d => d.accept());
   page.on("pageerror", e => console.error("pageerror", e.message));
@@ -87,6 +87,47 @@ const scale = Number(process.argv[2] || 2);
     await page.waitForTimeout(900);
     await page.click("#plusWatchBtn");
     await shot("tracker", ".plus-grid .plus-card >> nth=1");
+
+    // Visualiser
+    const vz = await browser.newPage({ viewport: { width: 1440, height: 1100 }, deviceScaleFactor: scale });
+    vz.on("pageerror", e => console.error("pageerror", e.message));
+    await vz.addInitScript(fakeMidi, payloads);
+    const vsend = (b) => vz.evaluate((b) => window.__input.onmidimessage({ data: new Uint8Array(b), timeStamp: 0 }), b);
+    const vshot = async (name, sel, opts = {}) => {
+      const file = path.join(OUT, `visualiser-${name}.png`);
+      if (sel) await vz.locator(sel).first().screenshot({ path: file, ...opts });
+      else await vz.screenshot({ path: file, ...opts });
+      console.log("wrote", file);
+    };
+    await vz.goto(url + "visualiser/");
+    await vz.waitForFunction(() => /Sounds ready/.test(document.querySelector("#loadText").textContent), null, { timeout: 30000 });
+    await vshot("start", null);
+    await vz.click("#startSound");
+    await vz.waitForFunction(() => !document.querySelector("#instrument").disabled, null, { timeout: 30000 });
+    for (const c of [[48, 60, 64, 67], [45, 57, 60, 64], [41, 57, 60, 65], [43, 55, 59, 62, 65]]) {
+      for (const n of c) await vsend([0x90, n, 90 + (n % 20)]);
+      await vz.waitForTimeout(500);
+      for (const n of c) await vsend([0x80, n, 0]);
+      await vz.waitForTimeout(80);
+    }
+    await vsend([0x99, 36, 120]);
+    for (const n of [50, 62, 65, 69, 72]) { await vsend([0x90, n, 70 + n % 40]); await vz.waitForTimeout(90); }
+    await vz.waitForTimeout(500);
+    await vshot("main", null, { fullPage: true });
+    await vshot("now", ".vz-now");
+    await vshot("circle", ".vz-circle-card");
+    await vshot("suggest", ".vz-suggest");
+    await vz.click('.vz-tab[data-view="both"]');
+    for (const n of [48, 60, 64, 67]) await vsend([0x90, n, 110]);
+    await vz.waitForTimeout(450);
+    for (const n of [48, 60, 64, 67]) await vsend([0x80, n, 0]);
+    for (const n of [53, 57, 60, 65]) await vsend([0x90, n, 110]);
+    await vz.waitForTimeout(450);
+    for (const n of [53, 57, 60, 65]) await vsend([0x80, n, 0]);
+    for (const n of [55, 59, 62, 67]) await vsend([0x90, n, 110]);
+    await vz.waitForTimeout(500);
+    await vshot("sound", ".vz-spectrum");
+    for (const n of [55, 59, 62, 67]) await vsend([0x80, n, 0]);
   } catch (e) {
     console.error(e); process.exitCode = 1;
   } finally {

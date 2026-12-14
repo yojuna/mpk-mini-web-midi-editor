@@ -15,7 +15,7 @@ for (const [slot, hex] of Object.entries(fixtures.slots)) {
   payloads[slot] = bytes;
 }
 
-const TYPES = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
+const TYPES = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".svg": "image/svg+xml", ".png": "image/png" };
 const server = http.createServer((req, res) => {
   let p = path.join(WEB, decodeURIComponent(req.url.split("?")[0]));
   if (p.endsWith("/")) p += "index.html";

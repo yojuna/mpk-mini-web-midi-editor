@@ -1214,6 +1214,9 @@ class AppController {
   plusRevertEdits() {
     if (document.activeElement?.matches?.(".plus-cell")) document.activeElement.blur();
     if (this.plus.base) this.applyPlusPayload(this.plus.base);
+    clearTimeout(this.plus.renderTimer); // no cell has focus now: show the restored values at once
+    this.plus.renderDeferred = false;
+    this.renderPlusInspector();
     this.plusWriteStatus.textContent = "Unsent edits discarded.";
   }
 

@@ -66,6 +66,9 @@ Every parameter and value list from Akai's User Guide v1.2: [`docs/reference/use
 | `web/js/plus-protocol.js` | **MPK mini Plus protocol**: message builders, payload parser, field table with confidence levels, diff helpers |
 | `web/js/plus-autocheck.js` | Automatic checks: write a test value to Live, read back, confirm from MIDI or the screen, restore |
 | `web/js/plus-reference-programs.js` | The owner's programs 1–8 as first read (before any write); used by Compare |
+| `web/visualiser/` | **Visualiser** page (read-only MIDI input, no SysEx): `js/theory.js` music theory (pure, tested), `stage.js` keyboard + note trail, `circle.js` circle of fifths (SVG), `spectrum.js` spectrum/spectrogram, `sound.js` SpessaSynth + sound bank, `midi-input.js`, `main.js` |
+| `web/vendor/spessasynth/` | SpessaSynth (Apache-2.0), vendored ES module + AudioWorklet; rebuilt with `tools/vendor-spessasynth.sh` |
+| `web/soundfonts/` | GeneralUser GS v2.0.3 converted to `.sf3` (`tools/convert-soundfont.mjs`), with its licence |
 | `web/js/protocol.js` | Play mk3 protocol and `.mpkminiplaymk3` file codec (original project) |
 | `web/js/factory-presets.js` | Play mk3 factory presets (base64) |
 | `web/css/app.css` | Styles; Plus mode rules are at the end (`body.device-plus …`) |
@@ -75,6 +78,7 @@ Every parameter and value list from Akai's User Guide v1.2: [`docs/reference/use
 | `tests/plus-sim.test.js` | Headless test: fake Web MIDI replaying real dumps from `tests/fixtures/plus-dumps.json` |
 | `tests/fake-plus.js` | Shared test helpers: static server + fake Web MIDI MPK mini Plus |
 | `tools/take-screenshots.js` | Regenerates the README screenshots (`docs/screenshots/plus-*.png`) against the fake keyboard |
+| `tests/visualiser-theory.test.js`, `tests/visualiser-sim.test.js` | Visualiser: theory unit tests; page test with a simulated keyboard, the real synth and sound bank |
 | `tests/plus-reference.test.js` | Checks the byte map against Bitwig's program write (`tests/fixtures/bitwig-program.json`) |
 | `README.md` | User guide: features, step-by-step usage, safety, troubleshooting (update it and the screenshots when the UI changes) |
 | `quickstart.txt`, `akai.txt` | Leftovers from the original project (Play mk3 editor guide text, a stub) |
@@ -90,6 +94,8 @@ python3 -m http.server 8000 --directory web
 # Test Plus mode against the simulated keyboard (needs Playwright + Chromium)
 node tests/plus-sim.test.js
 node tests/plus-reference.test.js
+node tests/visualiser-theory.test.js
+node tests/visualiser-sim.test.js
 ```
 
 ```bash
@@ -98,6 +104,10 @@ node --check web/js/app.js && node --check web/js/midi.js && node --check web/js
 ```
 
 No build step, no npm dependencies. Keep it that way: plain ES modules, no frameworks, no CDN.
+The one exception, agreed with the owner: the visualiser's synth, SpessaSynth, is **vendored** as prebuilt
+files in `web/vendor/spessasynth/` (with licences), and the GeneralUser GS sound bank is hosted in
+`web/soundfonts/` (its licence asks for a local copy, not links to the author's downloads). Nothing is loaded
+from a CDN at run time. The visualiser never sends MIDI to the keyboard.
 
 ## Ground rules
 

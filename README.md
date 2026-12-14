@@ -25,6 +25,11 @@ the **MPK mini Play mk3**. That mode still works: plug in a Play mk3 and the pag
 > other open-source projects. The full byte map, with the evidence for each field, is in
 > [**`PROTOCOL-PLUS.md`**](PROTOCOL-PLUS.md).
 
+> [!TIP]
+> **New: the Visualiser** — **https://yojuna.github.io/mpk-mini-web-midi-editor/visualiser/**
+> Play your keyboard and see the notes, chord names, key, circle of fifths, next-chord suggestions and a
+> live spectrum, with real instrument sounds. [More below](#visualiser).
+
 ## Contents
 
 - [What it can do](#what-it-can-do)
@@ -38,6 +43,7 @@ the **MPK mini Play mk3**. That mode still works: plug in a Play mk3 and the pag
   - [5. Keep or undo the result](#5-keep-or-undo-the-result)
 - [Feature reference](#feature-reference)
 - [Troubleshooting](#troubleshooting)
+- [Visualiser](#visualiser)
 - [For developers](#for-developers)
 - [The original Play mk3 editor](#the-original-play-mk3-editor)
 
@@ -243,6 +249,67 @@ a simple browser synth.
 | The keyboard's screen still shows the old value | Open the setting again on the keyboard, or press Home. The read-back in the log shows what the keyboard holds. |
 | A write reported a mismatch | Press **Undo last send**, or select the program again on the keyboard: the Live slot is reloaded from the stored program. Programs 1–8 are never touched. |
 
+## Visualiser
+
+A second page for playing, seeing and learning: **https://yojuna.github.io/mpk-mini-web-midi-editor/visualiser/**
+(or **🎨 Visualiser** in the editor's header). It only listens to the keyboard: nothing is ever sent to it, and it
+needs no SysEx permission. Any MIDI keyboard works; the MPK mini Plus is picked automatically.
+
+<p align="center"><img src="docs/screenshots/visualiser-main.png" alt="The visualiser while playing" width="900"></p>
+
+### Getting started
+
+1. Open the page. The sound bank (7.6 MB) starts downloading; it's cached after the first visit.
+2. Click **▶ Start with sound** (or **Start silent**: the visuals and the spectrum still work, the sound is muted).
+3. Chrome asks to use MIDI devices: click **Allow**. The pill turns green with `MPK mini Plus MIDI 1`.
+4. Play. Without a keyboard you can click the on-screen keys or use the computer keys **A W S E D F T G Y H U J K**
+   (one octave from C; **Z** / **X** shift the octave, **M** mutes).
+
+### What you see
+
+| Part | What it shows |
+|---|---|
+| **Now playing** | The chord's name (`Am7`, `C/E`, `G7sus4` …) and what it is (“A minor 7th · 1st inversion”), its **Roman numeral** in the current key and its role (“V7 · dominant (tension)”, “V7/V · secondary dominant”, “♭VII · borrowed from C minor”), and the notes, each in its colour. Two notes show the interval (“major 3rd”). |
+| **Key** | The key, worked out from what you've played in the last ~15 seconds (longer and louder notes count more), with a confidence bar and the notes of its scale. **Auto** / **🔒 Locked** fixes it; click a key on the circle to choose one; double-click the key name to start over. |
+| **Progression** | The last 12 chords with their numerals in the current key, so you can see the progression you just played. |
+| **Circle of fifths** | Major keys outside, their relative minors inside. The key and its two neighbours light up (the chords that fit best), the notes you play glow on the inner ring and are joined into the chord's shape, and arrows point to the suggested next chords. |
+| **Try next** | Next-chord suggestions in the key, each with a reason: the usual moves (“V → I: authentic cadence”, “vi → IV: the pop progression”) and **colour** chords (secondary dominants, chords borrowed from the parallel key, the Neapolitan). Hover to see the notes on the keyboard, click to hear the chord. |
+| **Keyboard and trail** | 61 keys (C2–C7). Notes glow while held and rise as trails, coloured by note and as bright as you play them; sustained notes stay dimmer. Dots mark the notes of the key's scale. |
+| **Sound** | **Spectrum**: what the synth is playing, on a piano-key frequency axis. The strongest peaks are labelled with their note (and how many cents off they are), so you can see each note's harmonics. **Spectrogram**: the last ~30 seconds as a scrolling picture. **Both** shows them together. |
+| **Pads** | The 16 pads (banks A/B) with their General MIDI drum sounds; they flash when hit and send a pulse through the trail. Click a pad to hear it. |
+| **Knobs** | What each of the 8 knobs does (see below), with its position. |
+
+Colours follow the circle of fifths: notes that are a fifth apart have neighbouring colours, so a key, and the
+chords in it, keep a family of colours.
+
+### Sounds
+
+Notes are played by [SpessaSynth](https://github.com/spessasus/spessasynth_lib) with the
+[GeneralUser GS](https://schristiancollins.com/generaluser.php) sound bank by S. Christian Collins: all 128
+General MIDI instruments plus drum kits. Choose the instrument at the top; **Vol** and **Rev** (reverb) are next
+to it. Pads on channel 10 play drums. The mod wheel, sustain pedal, pitch bend and joystick work as on any GM synth.
+
+### Knobs (MPK mini Plus default CCs)
+
+| Knob | CC | Does |
+|---|---|---|
+| K1 | 70 | Trail speed |
+| K2 | 71 | Resonance (sound) |
+| K3 | 72 | Release (sound) |
+| K4 | 73 | Attack (sound) |
+| K5 | 74 | Brightness (sound) |
+| K6 | 75 | Glow |
+| K7 | 76 | Sparkle (particles) |
+| K8 | 77 | Spectrum gain |
+
+The mod wheel also makes the trails shimmer.
+
+<p align="center">
+  <img src="docs/screenshots/visualiser-circle.png" alt="Circle of fifths" width="440">
+  <img src="docs/screenshots/visualiser-suggest.png" alt="Next-chord suggestions" width="440">
+</p>
+<p align="center"><img src="docs/screenshots/visualiser-sound.png" alt="Spectrum and spectrogram" width="900"></p>
+
 ## For developers
 
 - No build step and no dependencies: plain ES modules in [`web/`](web/). Serve locally with
@@ -258,6 +325,8 @@ a simple browser synth.
   ```bash
   node tests/plus-reference.test.js
   ```
+- Visualiser tests: `node tests/visualiser-theory.test.js` (chord names, keys, numerals, suggestions) and
+  `node tests/visualiser-sim.test.js` (the page with a simulated keyboard, the real synth and sound bank).
 - Screenshots in this README: `node tools/take-screenshots.js` (same simulated keyboard).
 - [`AGENTS.md`](AGENTS.md): repository map and ground rules (also for AI coding agents).
 
@@ -268,10 +337,15 @@ a simple browser synth.
 | `web/js/app.js` | UI controller (Play mk3 and Plus modes) |
 | `web/js/midi.js` | Web MIDI: port selection, identity, reads and the Live write |
 | `web/js/protocol.js`, `factory-presets.js` | Play mk3 protocol, `.mpkminiplaymk3` files, factory presets |
+| `web/visualiser/` | The visualiser: `js/theory.js` (music theory), `stage.js` (keyboard, trail), `circle.js`, `spectrum.js`, `sound.js`, `midi-input.js`, `main.js` |
+| `web/vendor/spessasynth/` | SpessaSynth, vendored (Apache-2.0); see its README for how it was built |
+| `web/soundfonts/` | GeneralUser GS as `.sf3`, with its licence |
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE). Not affiliated with, sponsored or endorsed by Akai Professional or inMusic Brands,
+MIT, see [`LICENSE`](LICENSE). Third-party parts keep their own licences: SpessaSynth (Apache-2.0, with fflate
+under MIT) in [`web/vendor/spessasynth/licenses/`](web/vendor/spessasynth/licenses/), and GeneralUser GS under
+[its own licence](web/soundfonts/GeneralUser-GS-LICENSE.txt). Not affiliated with, sponsored or endorsed by Akai Professional or inMusic Brands,
 Inc. “Akai”, “MPK mini Plus” and “MPK mini Play” are trademarks of inMusic Brands, Inc.
 
 ---

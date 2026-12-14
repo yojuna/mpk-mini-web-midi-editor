@@ -1,0 +1,222 @@
+:root {
+  --bg: #07080d;
+  --bg2: #0d0f18;
+  --card: rgba(18, 21, 34, 0.78);
+  --line: rgba(120, 140, 255, 0.14);
+  --text: #e8ebff;
+  --muted: #8a90b4;
+  --accent: #6af0ff;
+  --accent2: #ff4fd8;
+  --good: #5cffb0;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(106, 240, 255, 0.10), transparent 60%),
+    radial-gradient(1000px 700px at 100% 0%, rgba(255, 79, 216, 0.10), transparent 60%),
+    radial-gradient(900px 600px at 50% 120%, rgba(120, 90, 255, 0.12), transparent 60%),
+    var(--bg);
+  min-height: 100vh;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ---------- Header ---------- */
+.vz-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding: 0.8rem 1.4rem;
+  border-bottom: 1px solid var(--line);
+  background: rgba(7, 8, 13, 0.7);
+  backdrop-filter: blur(10px);
+  position: sticky; top: 0; z-index: 10;
+}
+.vz-brand { display: flex; align-items: center; gap: 0.8rem; }
+.vz-brand h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.04em; font-weight: 800;
+  background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.vz-link { font-size: 0.75rem; color: var(--muted); }
+.vz-logo {
+  font-weight: 900; font-size: 0.85rem; letter-spacing: 0.08em; padding: 0.45rem 0.6rem; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent2), #7a5cff); color: white;
+  box-shadow: 0 0 18px rgba(255, 79, 216, 0.45);
+}
+.vz-logo-big { font-size: 1.4rem; padding: 0.7rem 1rem; display: inline-block; }
+
+.vz-controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.vz-sep { width: 1px; height: 24px; background: var(--line); }
+.vz-pill {
+  display: flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.75rem; border-radius: 999px;
+  border: 1px solid var(--line); font-size: 0.78rem; color: var(--muted);
+}
+.vz-pill.on { color: var(--good); border-color: rgba(92, 255, 176, 0.4); box-shadow: 0 0 14px rgba(92, 255, 176, 0.18); }
+.vz-dot { width: 8px; height: 8px; border-radius: 50%; background: #555a78; }
+.vz-pill.on .vz-dot { background: var(--good); box-shadow: 0 0 8px var(--good); }
+.vz-pill.rx .vz-dot { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+.vz-select, .vz-btn, .vz-chip {
+  background: var(--bg2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  font: inherit; font-size: 0.8rem; padding: 0.4rem 0.6rem;
+}
+.vz-select { max-width: 220px; }
+.vz-instrument { min-width: 210px; }
+.vz-btn { cursor: pointer; font-weight: 600; transition: all 0.15s; }
+.vz-btn:hover { border-color: var(--accent); box-shadow: 0 0 12px rgba(106, 240, 255, 0.25); }
+.vz-btn.off { color: var(--muted); }
+.vz-btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+.vz-chip { cursor: pointer; padding: 0.15rem 0.55rem; font-size: 0.7rem; border-radius: 999px; }
+.vz-chip.locked { color: #10121c; background: var(--accent); border-color: var(--accent); }
+.vz-slider { display: flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; color: var(--muted); }
+.vz-slider input { width: 80px; accent-color: var(--accent); }
+
+/* ---------- Layout ---------- */
+.vz-main {
+  display: grid; gap: 1rem; padding: 1rem 1.4rem;
+  grid-template-columns: minmax(260px, 1fr) minmax(360px, 1.25fr) minmax(280px, 1fr);
+  grid-template-areas:
+    "now circle suggest"
+    "stage stage stage"
+    "spectrum spectrum side";
+}
+.vz-now { grid-area: now; }
+.vz-circle-card { grid-area: circle; }
+.vz-suggest { grid-area: suggest; }
+.vz-stage { grid-area: stage; padding: 0; overflow: hidden; }
+.vz-spectrum { grid-area: spectrum; display: flex; flex-direction: column; }
+.vz-side { grid-area: side; }
+
+@media (max-width: 1100px) {
+  .vz-main { grid-template-columns: 1fr 1fr; grid-template-areas: "now circle" "suggest suggest" "stage stage" "spectrum spectrum" "side side"; }
+}
+
+.vz-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(6px);
+  min-width: 0;
+}
+.vz-card-title {
+  font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); font-weight: 700;
+  display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem;
+}
+.vz-hint { text-transform: none; letter-spacing: 0; font-weight: 500; opacity: 0.7; }
+.vz-mt { margin-top: 1rem; }
+.vz-muted { color: var(--muted); font-size: 0.85rem; }
+.vz-small { font-size: 0.75rem; }
+
+/* ---------- Now playing ---------- */
+.vz-chord {
+  font-size: clamp(2.6rem, 5vw, 4.2rem); font-weight: 900; line-height: 1.05; letter-spacing: -0.02em;
+  transition: color 0.2s, text-shadow 0.2s; min-height: 1.1em;
+}
+.vz-chord-label { color: var(--muted); font-size: 0.95rem; margin-top: 0.2rem; min-height: 1.3em; }
+.vz-roman { display: flex; gap: 0.6rem; align-items: baseline; margin-top: 0.5rem; min-height: 1.6em; }
+#chordRoman { font-family: "Times New Roman", serif; font-size: 1.5rem; font-weight: 700; color: var(--accent); text-shadow: 0 0 12px rgba(106, 240, 255, 0.5); }
+#chordFunction { font-size: 0.85rem; color: var(--muted); }
+.vz-notes { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.7rem; min-height: 1.9rem; }
+.vz-note {
+  font-family: var(--mono); font-size: 0.8rem; font-weight: 700; padding: 0.25rem 0.5rem; border-radius: 7px;
+  color: #0b0c12; animation: pop 0.25s ease-out;
+}
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.vz-key { margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+.vz-key-row { display: flex; align-items: center; gap: 0.6rem; }
+.vz-key-row .vz-card-title { margin: 0; }
+.vz-key-name { font-weight: 800; font-size: 1.1rem; flex: 1; }
+.vz-meter { height: 5px; background: rgba(255, 255, 255, 0.06); border-radius: 4px; margin: 0.5rem 0; overflow: hidden; }
+#keyMeter { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.4s; box-shadow: 0 0 10px var(--accent); }
+.vz-scale { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+.vz-scale span { font-family: var(--mono); font-size: 0.72rem; padding: 0.15rem 0.4rem; border-radius: 5px; border: 1px solid var(--line); color: var(--muted); }
+.vz-scale span.on { color: #0b0c12; border-color: transparent; }
+
+.vz-history { display: flex; flex-wrap: wrap; gap: 0.35rem; min-height: 2.6rem; }
+.vz-hchord {
+  display: flex; flex-direction: column; align-items: center; padding: 0.3rem 0.55rem; border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); animation: pop 0.25s ease-out;
+}
+.vz-hchord b { font-size: 0.9rem; }
+.vz-hchord i { font-family: "Times New Roman", serif; font-size: 0.75rem; color: var(--accent); font-style: normal; }
+
+/* ---------- Circle ---------- */
+#circle { width: 100%; height: auto; max-height: 440px; display: block; margin: 0 auto; overflow: visible; }
+.cf-seg { stroke: rgba(7, 8, 13, 0.9); stroke-width: 2; cursor: pointer; transition: fill 0.25s, opacity 0.25s; }
+.cf-seg:hover { opacity: 0.85; }
+.cf-label { font-weight: 800; pointer-events: none; fill: var(--text); text-anchor: middle; dominant-baseline: central; }
+.cf-label.minor { font-size: 12px; font-weight: 600; fill: var(--muted); }
+.cf-label.major { font-size: 17px; }
+.cf-label.in-key { fill: white; }
+.cf-dot { transition: r 0.15s, opacity 0.3s; filter: url(#glow); }
+.cf-shape { fill: rgba(106, 240, 255, 0.10); stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; filter: url(#glow); transition: all 0.2s; }
+.cf-arrow { fill: none; stroke-width: 2; stroke-dasharray: 5 5; animation: dash 1.2s linear infinite; opacity: 0.8; }
+@keyframes dash { to { stroke-dashoffset: -20; } }
+.cf-center { fill: var(--text); font-weight: 900; text-anchor: middle; dominant-baseline: central; }
+
+/* ---------- Suggestions ---------- */
+.vz-suggestions { display: flex; flex-direction: column; gap: 0.45rem; max-height: 470px; overflow-y: auto; padding-right: 0.2rem; }
+.vz-sug {
+  display: grid; grid-template-columns: 64px 1fr; gap: 0.1rem 0.7rem; align-items: center; text-align: left;
+  padding: 0.55rem 0.7rem; border-radius: 11px; cursor: pointer; color: var(--text); font: inherit;
+  background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); transition: all 0.15s;
+}
+.vz-sug:hover, .vz-sug.playing { border-color: var(--sug, var(--accent)); box-shadow: 0 0 16px color-mix(in srgb, var(--sug, var(--accent)) 35%, transparent); transform: translateX(2px); }
+.vz-sug b { font-size: 1.15rem; grid-row: span 2; color: var(--sug, var(--text)); text-shadow: 0 0 10px color-mix(in srgb, var(--sug, var(--accent)) 50%, transparent); }
+.vz-sug .r { font-family: "Times New Roman", serif; font-weight: 700; color: var(--accent); }
+.vz-sug .r em { font-family: var(--font); font-style: normal; font-size: 0.65rem; color: var(--accent2); margin-left: 0.4rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.vz-sug small { color: var(--muted); font-size: 0.75rem; }
+
+/* ---------- Stage ---------- */
+.vz-roll { display: block; width: 100%; height: 280px; }
+.vz-keys { display: block; width: 100%; height: 120px; cursor: pointer; touch-action: none; }
+
+/* ---------- Spectrum ---------- */
+.vz-tabs { display: inline-flex; gap: 0.25rem; margin-left: auto; text-transform: none; letter-spacing: 0; }
+.vz-tab { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0.15rem 0.6rem; font: inherit; font-size: 0.72rem; cursor: pointer; }
+.vz-tab.active { color: #0b0c12; background: var(--accent); border-color: var(--accent); }
+/* height 0 + flex-grow: the canvas's own pixel size must not feed back into the layout */
+.vz-spectrum-canvas { display: block; width: 100%; flex: 1 1 0; height: 0; min-height: 220px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+.vz-spectrum-canvas[hidden] { display: none; }
+.vz-spectrum.both .vz-spectrum-canvas { min-height: 160px; }
+.vz-spectrum.both .vz-spectrum-canvas + .vz-spectrum-canvas { margin-top: 0.5rem; }
+
+/* ---------- Pads and knobs ---------- */
+.vz-pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+.vz-pad {
+  aspect-ratio: 1.25; border-radius: 9px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
+  display: flex; flex-direction: column; justify-content: space-between; padding: 0.3rem 0.4rem; font-size: 0.62rem; color: var(--muted);
+  transition: background 0.35s, box-shadow 0.35s, transform 0.1s; cursor: pointer; user-select: none;
+}
+.vz-pad b { font-size: 0.7rem; color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vz-pad.hit { transition: none; transform: scale(0.96); }
+.vz-knobs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+.vz-knob { font-size: 0.62rem; color: var(--muted); text-align: center; }
+.vz-knob svg { width: 44px; height: 44px; display: block; margin: 0 auto 0.1rem; }
+.vz-knob b { display: block; color: var(--text); font-size: 0.66rem; font-weight: 600; }
+
+/* ---------- Footer and start ---------- */
+.vz-footer { padding: 0.4rem 1.4rem 1.2rem; font-size: 0.72rem; color: var(--muted); }
+kbd { font-family: var(--mono); font-size: 0.7rem; padding: 0 0.3rem; border: 1px solid var(--line); border-radius: 4px; }
+
+.vz-start {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  background: rgba(4, 5, 9, 0.82); backdrop-filter: blur(8px);
+}
+.vz-start[hidden] { display: none; }
+.vz-start-box {
+  text-align: center; max-width: 460px; padding: 2rem 2.2rem; border-radius: 20px;
+  background: var(--card); border: 1px solid var(--line); box-shadow: 0 20px 80px rgba(0, 0, 0, 0.6), 0 0 60px rgba(122, 92, 255, 0.15);
+}
+.vz-start-box h2 { margin: 0.8rem 0 0.4rem; font-size: 1.8rem;
+  background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.vz-start-box p { color: var(--text); opacity: 0.85; line-height: 1.45; }
+.vz-progress { height: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin: 1.2rem 0 0.4rem; }
+#loadBar { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.2s; }
+.vz-start-buttons { display: flex; gap: 0.6rem; justify-content: center; margin-top: 1rem; }
+.vz-btn-big { font-size: 1rem; padding: 0.7rem 1.3rem; background: linear-gradient(135deg, #2b9fff, #a64dff); border: none; box-shadow: 0 0 24px rgba(122, 92, 255, 0.45); }

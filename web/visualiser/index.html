@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MPK mini Plus — Visualiser</title>
+  <meta name="description" content="Play your MIDI keyboard and see the notes, chords, key and sound: chord recognition, circle of fifths, next-chord suggestions and a live spectrum.">
+  <link rel="stylesheet" href="css/visualiser.css">
+</head>
+<body>
+  <header class="vz-header">
+    <div class="vz-brand">
+      <span class="vz-logo">MPK</span>
+      <div>
+        <h1>Visualiser</h1>
+        <a href="../" class="vz-link">← Program editor</a>
+      </div>
+    </div>
+
+    <div class="vz-controls">
+      <div class="vz-pill" id="midiPill"><span class="vz-dot"></span><span id="midiStatus">MIDI not connected</span></div>
+      <select id="midiInput" class="vz-select" title="MIDI input"><option value="">No MIDI input</option></select>
+      <span class="vz-sep"></span>
+      <button type="button" id="soundToggle" class="vz-btn" title="Sound on/off (M)">🔊 Sound</button>
+      <select id="instrument" class="vz-select vz-instrument" title="Instrument (GeneralUser GS)" disabled><option>Loading sounds…</option></select>
+      <label class="vz-slider" title="Volume"><span>Vol</span><input type="range" id="volume" min="0" max="100" value="80"></label>
+      <label class="vz-slider" title="Reverb"><span>Rev</span><input type="range" id="reverb" min="0" max="127" value="40"></label>
+    </div>
+  </header>
+
+  <main class="vz-main">
+    <section class="vz-card vz-now" aria-live="polite">
+      <div class="vz-card-title">Now playing</div>
+      <div class="vz-chord" id="chordName">—</div>
+      <div class="vz-chord-label" id="chordLabel">Play some notes</div>
+      <div class="vz-roman"><span id="chordRoman"></span><span id="chordFunction"></span></div>
+      <div class="vz-notes" id="noteList"></div>
+      <div class="vz-key">
+        <div class="vz-key-row">
+          <span class="vz-card-title">Key</span>
+          <span class="vz-key-name" id="keyName">listening…</span>
+          <button type="button" class="vz-chip" id="keyLock" title="Lock the key (or click a key on the circle)">Auto</button>
+        </div>
+        <div class="vz-meter"><div id="keyMeter"></div></div>
+        <div class="vz-scale" id="scaleNotes"></div>
+      </div>
+      <div class="vz-card-title vz-mt">Progression</div>
+      <div class="vz-history" id="history"></div>
+    </section>
+
+    <section class="vz-card vz-circle-card">
+      <div class="vz-card-title">Circle of fifths <span class="vz-hint">click a key to lock it</span></div>
+      <svg id="circle" viewBox="-210 -210 420 420" role="img" aria-label="Circle of fifths"></svg>
+    </section>
+
+    <section class="vz-card vz-suggest">
+      <div class="vz-card-title">Try next <span class="vz-hint">click to hear</span></div>
+      <div id="suggestions" class="vz-suggestions"><p class="vz-muted">Play a few notes or chords and suggestions appear here.</p></div>
+    </section>
+
+    <section class="vz-card vz-stage">
+      <canvas id="roll" class="vz-roll"></canvas>
+      <canvas id="keys" class="vz-keys"></canvas>
+    </section>
+
+    <section class="vz-card vz-spectrum">
+      <div class="vz-card-title">Sound <span class="vz-tabs">
+        <button type="button" class="vz-tab active" data-view="spectrum">Spectrum</button>
+        <button type="button" class="vz-tab" data-view="spectrogram">Spectrogram</button>
+        <button type="button" class="vz-tab" data-view="both">Both</button>
+      </span></div>
+      <canvas id="spectrum" class="vz-spectrum-canvas"></canvas>
+      <canvas id="spectrogram" class="vz-spectrum-canvas" hidden></canvas>
+    </section>
+
+    <section class="vz-card vz-side">
+      <div class="vz-card-title">Pads <span class="vz-hint">channel 10 = drums</span></div>
+      <div class="vz-pads" id="pads"></div>
+      <div class="vz-card-title vz-mt">Knobs</div>
+      <div class="vz-knobs" id="knobs"></div>
+    </section>
+  </main>
+
+  <footer class="vz-footer">
+    Sounds: <a href="https://schristiancollins.com/generaluser.php">GeneralUser GS</a> by S. Christian Collins ·
+    synth: <a href="https://github.com/spessasus/spessasynth_lib">SpessaSynth</a> (Apache-2.0) ·
+    computer keys <kbd>A</kbd>–<kbd>K</kbd> play too, <kbd>Z</kbd>/<kbd>X</kbd> octave ·
+    Not affiliated with Akai Professional.
+  </footer>
+
+  <div class="vz-start" id="startOverlay">
+    <div class="vz-start-box">
+      <div class="vz-logo vz-logo-big">MPK</div>
+      <h2>Visualiser</h2>
+      <p>Play your MPK mini Plus (or any MIDI keyboard) and see the notes, chords, key and sound.
+        Nothing is sent to the keyboard.</p>
+      <div class="vz-progress"><div id="loadBar"></div></div>
+      <p class="vz-muted" id="loadText">Loading sounds…</p>
+      <div class="vz-start-buttons">
+        <button type="button" class="vz-btn vz-btn-big" id="startSound">▶ Start with sound</button>
+        <button type="button" class="vz-btn" id="startSilent">Start silent</button>
+      </div>
+      <p class="vz-muted vz-small">Chrome will ask to use MIDI devices: click Allow.</p>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
