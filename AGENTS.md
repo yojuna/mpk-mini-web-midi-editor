@@ -79,6 +79,7 @@ Every parameter and value list from Akai's User Guide v1.2: [`docs/reference/use
 | `tests/fake-plus.js` | Shared test helpers: static server + fake Web MIDI MPK mini Plus |
 | `tools/take-screenshots.js` | Regenerates the README screenshots (`docs/screenshots/plus-*.png`) against the fake keyboard |
 | `tests/visualiser-theory.test.js`, `tests/visualiser-sim.test.js` | Visualiser: theory unit tests; page test with a simulated keyboard, the real synth and sound bank |
+| `tests/run-all.sh`, `tests/container/Dockerfile` | Runs every suite; lean test image (Node + Playwright, Chromium headless shell only), also used by CI |
 | `tests/plus-reference.test.js` | Checks the byte map against Bitwig's program write (`tests/fixtures/bitwig-program.json`) |
 | `README.md` | User guide: features, step-by-step usage, safety, troubleshooting (update it and the screenshots when the UI changes) |
 | `quickstart.txt`, `akai.txt` | Leftovers from the original project (Play mk3 editor guide text, a stub) |
@@ -96,7 +97,13 @@ node tests/plus-sim.test.js
 node tests/plus-reference.test.js
 node tests/visualiser-theory.test.js
 node tests/visualiser-sim.test.js
+
+# All four suites at once, in the lean test container (only Docker needed)
+docker build -t mpk-tests tests/container
+docker run --rm --init --ipc=host -v "$PWD:/repo:ro" mpk-tests
 ```
+
+CI runs the same container on every push and PR; `main` deploys to GitHub Pages only when it passes.
 
 ```bash
 # Syntax check

@@ -2,7 +2,7 @@ name: Deploy Web Editor to GitHub Pages
 
 on:
   push:
-    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -10,12 +10,27 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
-
 jobs:
+  test:
+    # Same container as local runs (tests/container); every branch and PR is tested.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build test image
+        run: docker build -t mpk-tests tests/container
+
+      - name: Run all test suites
+        run: docker run --rm --init --ipc=host -v "$PWD:/repo:ro" mpk-tests
+
   deploy:
+    # Only main is published, and only when the tests pass.
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

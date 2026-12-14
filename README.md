@@ -327,6 +327,12 @@ The mod wheel also makes the trails shimmer.
   ```
 - Visualiser tests: `node tests/visualiser-theory.test.js` (chord names, keys, numerals, suggestions) and
   `node tests/visualiser-sim.test.js` (the page with a simulated keyboard, the real synth and sound bank).
+- All tests at once, with only Docker installed:
+  ```bash
+  docker build -t mpk-tests tests/container
+  docker run --rm --init --ipc=host -v "$PWD:/repo:ro" mpk-tests
+  ```
+  CI runs the same container on every push; the site only deploys from `main` when the tests pass.
 - Screenshots in this README: `node tools/take-screenshots.js` (same simulated keyboard).
 - [`AGENTS.md`](AGENTS.md): repository map and ground rules (also for AI coding agents).
 
